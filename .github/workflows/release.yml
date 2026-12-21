@@ -142,7 +142,7 @@ jobs:
           name=$(sed -n 's/^.*const RELEASE_NAME: &str = "\(.*\)";/\1/p' src-tauri/src/main.rs)
           echo "APP_RELEASE_NAME=PoE2 Filters ${name:-__VERSION__}" >> "$GITHUB_ENV"
 
-      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Signs the app updates; the app only installs updates with this signature.
@@ -229,7 +229,7 @@ jobs:
 
       - name: Code-sign with SignPath (needs approval on signpath.io)
         if: env.SIGN == 'true'
-        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
