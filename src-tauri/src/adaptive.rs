@@ -571,7 +571,11 @@ impl Tail {
 // ---------- the look, cached so it works offline ----------
 
 fn cache_path(look: &str, level: u8) -> PathBuf {
-    let safe: String = look.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(80).collect();
+    let mut safe: String = look.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(80).collect();
+    if look.chars().count() > 80 {
+        // A share code: what tells two of them apart (and the sounds and text size) can come after the cut.
+        safe = format!("{safe}-{}", &crate::filters::git_blob_sha(look.as_bytes())[..16]);
+    }
     data_dir().join("adaptive-cache").join(format!("{safe}-{level}.filter"))
 }
 
@@ -1424,6 +1428,16 @@ mod tests {
         note_answer(&a, 190, None);
         let last = get(&a).unwrap();
         assert_eq!((last.fails, last.error.as_str()), (0, ""));
+    }
+
+    #[test]
+    fn long_share_codes_keep_their_own_stored_copy() {
+        let code = format!("code:{}", "a".repeat(400));
+        let paths: BTreeSet<PathBuf> = ["", "?size=large", "?pack=campaign", "b"].iter().map(|end| cache_path(&format!("{code}{end}"), 3)).collect();
+        assert_eq!(paths.len(), 4);
+        assert_ne!(cache_path(&code, 3), cache_path(&code, 4));
+        // Short names stay as they were, so copies already stored are still found.
+        assert!(cache_path("ember?size=large", 3).ends_with("ember_size_large-3.filter"));
     }
 
     #[test]
