@@ -88,7 +88,7 @@ runs everything.
 | Dependency audit | `dependency-audit.yml` | `npm audit` for the four package folders, `cargo audit` for the app | pull requests into dev that change a package or lock file, pushes to main, Mondays |
 | CodeQL | `codeql.yml` | GitHub's code scanning for JavaScript/TypeScript, Rust, Python and the workflows. Not on pull requests: the SonarQube Cloud scan covers security there | after each merge into dev, pushes to main, Tuesdays |
 | Dependabot auto-merge | `dependabot-automerge.yml` | Merges Dependabot's minor/patch groups into dev once every check passed | after CI (and the Dependency audit, when it ran) finishes |
-| Release on main | `release-on-main.yml` | Tags `v<build>` when a merge into main carries a new app build, runs the updater self-test and **Release**, then merges main back into dev ([RELEASE.md](RELEASE.md)) | every push to main |
+| Release on main | `release-on-main.yml` | Tags `v<build>` when a merge into main carries a new app build, runs the updater self-test and **Release**, deploys the website again so it offers the new app, then merges main back into dev ([RELEASE.md](RELEASE.md)) | every push to main |
 | Release | `release.yml` | Builds, signs and publishes the desktop app | called by *Release on main*; a `v*` tag pushed by hand; or by hand as a test |
 | Updater self-test | `updater-selftest.yml` | Proves the app's self-updater end to end with a local feed | before every app release (called by *Release on main*), pull requests into dev that change the updater's files, by hand |
 | Lighthouse | `lighthouse.yml` | Speed, accessibility and SEO scores; reports only | Mondays, or by hand |
