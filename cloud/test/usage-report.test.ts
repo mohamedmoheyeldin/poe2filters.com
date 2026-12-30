@@ -20,7 +20,7 @@ function cloudflare(opts: { requests?: number; errors?: number; fail?: string[] 
           ? [{ sum: { requests, errors: opts.errors ?? 0, subrequests: 0 }, quantiles: { cpuTimeP50: 1200, cpuTimeP99: 8000 }, dimensions: { scriptName: "poe2-filter-updater-cloud" } }]
           : [
               { sum: { requests }, dimensions: { scriptName: "poe2-filter-updater-cloud", status: "success" } },
-              { sum: { requests: 3 }, dimensions: { scriptName: "poe2-filter-updater-cloud", status: "exceededCpu" } },
+              { sum: { requests: 3 }, dimensions: { scriptName: "poe2-filter-updater-cloud", status: "exceededCpu", eventType: "fetch", datetimeHour: "2026-12-09T16:00:00Z" } },
             ]
         : [{ sum: { requests, errors: opts.errors ?? 0, subrequests: 0 }, quantiles: { cpuTimeP50: 1200, cpuTimeP99: 8000 }, dimensions: { scriptName: "poe2-filter-updater-cloud" } }],
       d1AnalyticsAdaptiveGroups: [{ sum: { rowsRead: 1000, rowsWritten: 10 } }],
@@ -47,6 +47,7 @@ describe("Cloudflare usage report (GitHub Action)", () => {
     expect(r.markdown).toContain("| /filters | 120 | 300 |");
     expect(r.markdown).toContain("| reddit.com |");
     expect(r.markdown).toContain("exceededCpu");
+    expect(r.markdown).toContain("| 2026-12-09 16:00 | poe2-filter-updater-cloud | visitor or app request | 3 |");
     expect(r.markdown).toContain("1.2 ms");
     expect(r.headline).toBe("Worker requests today: 1,003 of 100,000; D1 rows read today: 1,000; visits 2026-12-09: 120 (300 page views); every section read");
   });
