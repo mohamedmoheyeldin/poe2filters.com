@@ -395,6 +395,10 @@ jobs:
         id: local
         if: env.RUN == 'true'
         working-directory: quality
+        env:
+          # The build asks GitHub for the newest app release (cloud/scripts/prerender.mjs). Without
+          # the token GitHub sometimes refuses shared runners, and the Desktop app page test fails.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           nohup node local-site.mjs > "$RUNNER_TEMP/site.log" 2>&1 &
           for i in $(seq 1 90); do grep -q "Local site ready" "$RUNNER_TEMP/site.log" && exit 0; sleep 2; done
