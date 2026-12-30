@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as recipe from "../src/filter/recipe";
+import { handleFetch } from "../src/index";
 import { release, request, world } from "./helpers";
 
 /** Finished filters are kept in Cloudflare's cache, so a repeated request doesn't build again. */
@@ -57,5 +58,24 @@ describe("finished filters are kept", () => {
     const res = await request(await site(), LOOK);
     expect(res.status).toBe(200);
     expect(await res.text()).toContain("Show");
+  });
+
+  it("stores the file after answering when the Worker can wait for it", async () => {
+    const { kept } = fakeCache();
+    const w = await site();
+    const later: Promise<unknown>[] = [];
+    w.deps.waitUntil = (p) => void later.push(p);
+    expect((await request(w, LOOK)).status).toBe(200);
+    await Promise.all(later);
+    expect(kept.size).toBe(1);
+  });
+
+  it("always builds fresh on a local dev server", async () => {
+    const { kept } = fakeCache();
+    const w = await site();
+    for (const host of ["localhost:8788", "127.0.0.1:8788"]) {
+      expect((await handleFetch(new Request(`http://${host}${LOOK}`), w.env, w.deps)).status).toBe(200);
+    }
+    expect(kept.size).toBe(0);
   });
 });
