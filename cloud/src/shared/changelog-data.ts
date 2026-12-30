@@ -25,8 +25,8 @@ export const CHANGELOG: ChangelogRelease[] = [
     "name": "Beta V17",
     "id": "beta-v17",
     "date": "2026-12-30",
-    "build": "",
-    "summary": "Filters load reliably again at busy times, and stacks of the same drop stand out more.",
+    "build": "0.17.0",
+    "summary": "The app and the site load filters reliably again at busy times, and stacks of the same drop stand out more.",
     "note": "",
     "groups": [
       {
@@ -52,6 +52,12 @@ export const CHANGELOG: ChangelogRelease[] = [
         "items": [
           {
             "tags": [
+              "App"
+            ],
+            "text": "Adaptive Filtering waits longer after each failed download instead of asking the site again every few seconds, and keeps your current filter meanwhile."
+          },
+          {
+            "tags": [
               "App",
               "Website"
             ],
@@ -73,6 +79,17 @@ export const CHANGELOG: ChangelogRelease[] = [
               "Website"
             ],
             "text": "The editor no longer links items to outside wiki and database sites; every item still links to its tier list and its place in the filter."
+          }
+        ]
+      },
+      {
+        "name": "Security",
+        "items": [
+          {
+            "tags": [
+              "App"
+            ],
+            "text": "On Linux, the library the app uses for notifications has a security fix."
           }
         ]
       }

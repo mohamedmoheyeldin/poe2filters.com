@@ -588,31 +588,86 @@ fn cached(look: &str, level: u8) -> Option<(String, String, String)> {
     Some((text, info.name, info.rev))
 }
 
+/// The last time the site was asked for a look at one strictness, and how it went.
+#[derive(Clone, Debug, Default)]
+struct Asked {
+    at: u64,
+    /// Failures in a row. 0 = the last answer was good.
+    fails: u32,
+    error: String,
+}
+
+/// A good answer is used again for this long before the site is asked for the same file again.
+const REUSE_FOR: u64 = 5 * 60;
+/// After a failure: half a minute, doubled each time, up to half an hour.
+const RETRY_FIRST: u64 = 30;
+const RETRY_MAX: u64 = 30 * 60;
+
+impl Asked {
+    fn wait(&self) -> u64 {
+        match self.fails {
+            0 => REUSE_FOR,
+            n => RETRY_FIRST.saturating_mul(1 << (n - 1).min(16)).min(RETRY_MAX),
+        }
+    }
+
+    /// Too soon to ask the site again? (A clock set back doesn't hold it up for longer.)
+    fn too_soon(&self, now: u64) -> bool {
+        now.abs_diff(self.at) < self.wait()
+    }
+}
+
+/// Without this a download that keeps failing would be asked for again on every look at the log,
+/// every few seconds for hours: useless for the player, and hard on the site.
+static ASKED_SITE: Mutex<BTreeMap<PathBuf, Asked>> = Mutex::new(BTreeMap::new());
+
+fn note_answer(key: &std::path::Path, now: u64, error: Option<&str>) {
+    if let Ok(mut m) = ASKED_SITE.lock() {
+        let a = m.entry(key.to_path_buf()).or_default();
+        a.at = now;
+        a.fails = if error.is_some() { a.fails.saturating_add(1) } else { 0 };
+        a.error = error.unwrap_or_default().to_string();
+    }
+}
+
 /// The look at one strictness: (text, name, rev). From the site when `fresh` is asked for or
-/// nothing is stored yet; from the stored copy when the site can't be reached.
+/// nothing is stored yet; from the stored copy when the site can't be reached, or was asked for
+/// this very file a moment ago.
 fn look_at(look: &str, level: u8, fresh: bool) -> Result<(String, String, String), String> {
     if !fresh {
         if let Some(c) = cached(look, level) {
             return Ok(c);
         }
     }
+    let p = cache_path(look, level);
+    let now = crate::filters::now();
+    let last = ASKED_SITE.lock().ok().and_then(|m| m.get(&p).cloned()).filter(|a| a.too_soon(now));
+    if let Some(a) = &last {
+        if a.fails > 0 {
+            return stored(look, level).ok_or_else(|| a.error.clone());
+        }
+        if let Some(c) = cached(look, level) {
+            return Ok(c);
+        }
+    }
     match crate::site::main_filter(look, level, "") {
         Ok((text, name, rev)) => {
-            let p = cache_path(look, level);
+            note_answer(&p, crate::filters::now(), None);
             let _ = fs::create_dir_all(p.parent().unwrap_or(&data_dir()));
             let _ = write_atomic(&p, text.as_bytes());
             let _ = write_atomic(&p.with_extension("json"), &serde_json::to_vec(&CacheInfo { name: name.clone(), rev: rev.clone() }).unwrap_or_default());
             Ok((text, name, rev))
         }
         Err(e) => {
-            // Offline: this strictness from the store, else the nearest one stored.
-            if let Some(c) = cached(look, level) {
-                return Ok(c);
-            }
-            let near = (0..=6u8).filter(|l| *l != level).filter_map(|l| cached(look, l).map(|c| (l.abs_diff(level), c))).min_by_key(|(d, _)| *d);
-            near.map(|(_, c)| c).ok_or(e)
+            note_answer(&p, crate::filters::now(), Some(&e));
+            stored(look, level).ok_or(e)
         }
     }
+}
+
+/// Offline: this strictness from the store, else the nearest one stored.
+fn stored(look: &str, level: u8) -> Option<(String, String, String)> {
+    cached(look, level).or_else(|| (0..=6u8).filter(|l| *l != level).filter_map(|l| cached(look, l).map(|c| (l.abs_diff(level), c))).min_by_key(|(d, _)| *d).map(|(_, c)| c))
 }
 
 /// Store every strictness of the look, so later changes need no internet.
@@ -1342,6 +1397,33 @@ mod tests {
         assert!(got.iter().all(|l| !l.ok && !l.text.is_empty()));
         let none = AlertSettings { corner_on: false, sound_on: false, tray_on: false, notify_on: false, ..Default::default() };
         assert!(alert(&none, &Pack::bundled(), "Test").is_empty());
+    }
+
+    #[test]
+    fn a_failing_download_is_asked_for_less_and_less_often() {
+        let failed = |fails| Asked { at: 10_000, fails, error: "x".into() };
+        assert_eq!([1, 2, 3, 6, 7, 8, 500, u32::MAX].map(|n| failed(n).wait()), [30, 60, 120, 960, 1800, 1800, 1800, 1800]);
+        assert!(failed(1).too_soon(10_003));
+        assert!(!failed(1).too_soon(10_030));
+        // The clock was set back an hour: ask, don't wait until it catches up.
+        assert!(!failed(8).too_soon(6_400));
+        // A good answer is used again for a while.
+        assert!(failed(0).too_soon(10_299));
+        assert!(!failed(0).too_soon(10_300));
+    }
+
+    #[test]
+    fn answers_are_remembered_per_file_and_a_good_one_starts_over() {
+        let (a, b) = (PathBuf::from("test-look-a-1.filter"), PathBuf::from("test-look-b-1.filter"));
+        let get = |p: &PathBuf| ASKED_SITE.lock().unwrap().get(p).cloned();
+        note_answer(&a, 100, Some("no answer"));
+        note_answer(&a, 130, Some("still no answer"));
+        let last = get(&a).unwrap();
+        assert_eq!((last.at, last.fails, last.error.as_str()), (130, 2, "still no answer"));
+        assert!(get(&b).is_none());
+        note_answer(&a, 190, None);
+        let last = get(&a).unwrap();
+        assert_eq!((last.fails, last.error.as_str()), (0, ""));
     }
 
     #[test]
