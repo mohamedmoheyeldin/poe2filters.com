@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { rebaseFilter } from "../src/community/publish";
 import { rebuildPopularity, score } from "../src/community/popularity";
 import { syncListed } from "../src/community/listed";
@@ -46,6 +46,10 @@ describe("filter list", () => {
     expect(row!.downloads_week).toBe(2);
     expect(row!.score).toBe(score(2));
     expect(score(10)).toBeGreaterThan(score(1));
+    // A run with nothing new writes no filter again (D1 rows written are limited per day).
+    const batch = vi.spyOn(w.env.DB, "batch");
+    await rebuildPopularity(w.env, w.deps);
+    expect(batch).not.toHaveBeenCalled();
   });
 
   it("never lists a player's filter left from before publishing was retired", async () => {

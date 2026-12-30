@@ -571,7 +571,11 @@ impl Tail {
 // ---------- the look, cached so it works offline ----------
 
 fn cache_path(look: &str, level: u8) -> PathBuf {
-    let safe: String = look.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(80).collect();
+    let mut safe: String = look.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(80).collect();
+    if look.chars().count() > 80 {
+        // A share code: what tells two of them apart (and the sounds and text size) can come after the cut.
+        safe = format!("{safe}-{}", &crate::filters::git_blob_sha(look.as_bytes())[..16]);
+    }
     data_dir().join("adaptive-cache").join(format!("{safe}-{level}.filter"))
 }
 
@@ -588,31 +592,86 @@ fn cached(look: &str, level: u8) -> Option<(String, String, String)> {
     Some((text, info.name, info.rev))
 }
 
+/// The last time the site was asked for a look at one strictness, and how it went.
+#[derive(Clone, Debug, Default)]
+struct Asked {
+    at: u64,
+    /// Failures in a row. 0 = the last answer was good.
+    fails: u32,
+    error: String,
+}
+
+/// A good answer is used again for this long before the site is asked for the same file again.
+const REUSE_FOR: u64 = 5 * 60;
+/// After a failure: half a minute, doubled each time, up to half an hour.
+const RETRY_FIRST: u64 = 30;
+const RETRY_MAX: u64 = 30 * 60;
+
+impl Asked {
+    fn wait(&self) -> u64 {
+        match self.fails {
+            0 => REUSE_FOR,
+            n => RETRY_FIRST.saturating_mul(1 << (n - 1).min(16)).min(RETRY_MAX),
+        }
+    }
+
+    /// Too soon to ask the site again? (A clock set back doesn't hold it up for longer.)
+    fn too_soon(&self, now: u64) -> bool {
+        now.abs_diff(self.at) < self.wait()
+    }
+}
+
+/// Without this a download that keeps failing would be asked for again on every look at the log,
+/// every few seconds for hours: useless for the player, and hard on the site.
+static ASKED_SITE: Mutex<BTreeMap<PathBuf, Asked>> = Mutex::new(BTreeMap::new());
+
+fn note_answer(key: &std::path::Path, now: u64, error: Option<&str>) {
+    if let Ok(mut m) = ASKED_SITE.lock() {
+        let a = m.entry(key.to_path_buf()).or_default();
+        a.at = now;
+        a.fails = if error.is_some() { a.fails.saturating_add(1) } else { 0 };
+        a.error = error.unwrap_or_default().to_string();
+    }
+}
+
 /// The look at one strictness: (text, name, rev). From the site when `fresh` is asked for or
-/// nothing is stored yet; from the stored copy when the site can't be reached.
+/// nothing is stored yet; from the stored copy when the site can't be reached, or was asked for
+/// this very file a moment ago.
 fn look_at(look: &str, level: u8, fresh: bool) -> Result<(String, String, String), String> {
     if !fresh {
         if let Some(c) = cached(look, level) {
             return Ok(c);
         }
     }
+    let p = cache_path(look, level);
+    let now = crate::filters::now();
+    let last = ASKED_SITE.lock().ok().and_then(|m| m.get(&p).cloned()).filter(|a| a.too_soon(now));
+    if let Some(a) = &last {
+        if a.fails > 0 {
+            return stored(look, level).ok_or_else(|| a.error.clone());
+        }
+        if let Some(c) = cached(look, level) {
+            return Ok(c);
+        }
+    }
     match crate::site::main_filter(look, level, "") {
         Ok((text, name, rev)) => {
-            let p = cache_path(look, level);
+            note_answer(&p, crate::filters::now(), None);
             let _ = fs::create_dir_all(p.parent().unwrap_or(&data_dir()));
             let _ = write_atomic(&p, text.as_bytes());
             let _ = write_atomic(&p.with_extension("json"), &serde_json::to_vec(&CacheInfo { name: name.clone(), rev: rev.clone() }).unwrap_or_default());
             Ok((text, name, rev))
         }
         Err(e) => {
-            // Offline: this strictness from the store, else the nearest one stored.
-            if let Some(c) = cached(look, level) {
-                return Ok(c);
-            }
-            let near = (0..=6u8).filter(|l| *l != level).filter_map(|l| cached(look, l).map(|c| (l.abs_diff(level), c))).min_by_key(|(d, _)| *d);
-            near.map(|(_, c)| c).ok_or(e)
+            note_answer(&p, crate::filters::now(), Some(&e));
+            stored(look, level).ok_or(e)
         }
     }
+}
+
+/// Offline: this strictness from the store, else the nearest one stored.
+fn stored(look: &str, level: u8) -> Option<(String, String, String)> {
+    cached(look, level).or_else(|| (0..=6u8).filter(|l| *l != level).filter_map(|l| cached(look, l).map(|c| (l.abs_diff(level), c))).min_by_key(|(d, _)| *d).map(|(_, c)| c))
 }
 
 /// Store every strictness of the look, so later changes need no internet.
@@ -1342,6 +1401,100 @@ mod tests {
         assert!(got.iter().all(|l| !l.ok && !l.text.is_empty()));
         let none = AlertSettings { corner_on: false, sound_on: false, tray_on: false, notify_on: false, ..Default::default() };
         assert!(alert(&none, &Pack::bundled(), "Test").is_empty());
+    }
+
+    #[test]
+    fn a_failing_download_is_asked_for_less_and_less_often() {
+        let failed = |fails| Asked { at: 10_000, fails, error: "x".into() };
+        assert_eq!([1, 2, 3, 6, 7, 8, 500, u32::MAX].map(|n| failed(n).wait()), [30, 60, 120, 960, 1800, 1800, 1800, 1800]);
+        assert!(failed(1).too_soon(10_003));
+        assert!(!failed(1).too_soon(10_030));
+        // The clock was set back an hour: ask, don't wait until it catches up.
+        assert!(!failed(8).too_soon(6_400));
+        // A good answer is used again for a while.
+        assert!(failed(0).too_soon(10_299));
+        assert!(!failed(0).too_soon(10_300));
+    }
+
+    #[test]
+    fn answers_are_remembered_per_file_and_a_good_one_starts_over() {
+        let (a, b) = (PathBuf::from("test-look-a-1.filter"), PathBuf::from("test-look-b-1.filter"));
+        let get = |p: &PathBuf| ASKED_SITE.lock().unwrap().get(p).cloned();
+        note_answer(&a, 100, Some("no answer"));
+        note_answer(&a, 130, Some("still no answer"));
+        let last = get(&a).unwrap();
+        assert_eq!((last.at, last.fails, last.error.as_str()), (130, 2, "still no answer"));
+        assert!(get(&b).is_none());
+        note_answer(&a, 190, None);
+        let last = get(&a).unwrap();
+        assert_eq!((last.fails, last.error.as_str()), (0, ""));
+    }
+
+    #[test]
+    fn the_site_is_left_alone_for_a_while_after_every_answer() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::sync::atomic::{AtomicBool, AtomicUsize};
+        use std::sync::Arc;
+        // A stand-in for poe2filters.com that counts the requests and can be switched to fail.
+        let (up, hits) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicUsize::new(0)));
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let origin = format!("http://{}", l.local_addr().unwrap());
+        let (up2, hits2) = (up.clone(), hits.clone());
+        std::thread::spawn(move || {
+            for mut s in l.incoming().flatten() {
+                let mut r = BufReader::new(s.try_clone().unwrap());
+                let mut line = String::new();
+                while r.read_line(&mut line).unwrap_or(0) > 2 {
+                    line.clear();
+                }
+                hits2.fetch_add(1, Ordering::SeqCst);
+                let (status, body) = if up2.load(Ordering::SeqCst) { (200, "Show # test\n") } else { (503, "{}") };
+                let _ = write!(s, "HTTP/1.1 {status} X\r\ncontent-length: {}\r\nconnection: close\r\nx-filter-name: Test\r\nx-filter-rev: r1\r\n\r\n{body}", body.len());
+            }
+        });
+        crate::site::TEST_ORIGIN.with(|t| *t.borrow_mut() = Some(origin));
+
+        let look = format!("testlook{}", std::process::id());
+        let p = cache_path(&look, 2);
+        let asked = || hits.load(Ordering::SeqCst);
+        // As if the last answer was long ago.
+        let later = || ASKED_SITE.lock().unwrap().get_mut(&p).unwrap().at = 0;
+
+        // It fails, and nothing is stored: the same error again, without asking again.
+        let first = look_at(&look, 2, true).unwrap_err();
+        assert_eq!(look_at(&look, 2, true).unwrap_err(), first);
+        assert_eq!(asked(), 1);
+
+        // Asked again once the wait is over. A good answer is stored and used again.
+        up.store(true, Ordering::SeqCst);
+        later();
+        let good = look_at(&look, 2, true).unwrap();
+        assert_eq!(good, ("Show # test\n".to_string(), "Test".to_string(), "r1".to_string()));
+        assert_eq!(look_at(&look, 2, true).unwrap(), good);
+        assert_eq!(look_at(&look, 2, false).unwrap(), good);
+        assert_eq!(asked(), 2);
+
+        // Down again: the stored copy, asked for once. Another strictness gets the nearest one stored.
+        up.store(false, Ordering::SeqCst);
+        later();
+        assert_eq!(look_at(&look, 2, true).unwrap(), good);
+        assert_eq!(look_at(&look, 2, true).unwrap(), good);
+        assert_eq!(asked(), 3);
+        assert_eq!(look_at(&look, 4, true).unwrap(), good);
+
+        crate::site::TEST_ORIGIN.with(|t| *t.borrow_mut() = None);
+        let _ = fs::remove_file(&p);
+        let _ = fs::remove_file(p.with_extension("json"));
+    }
+
+    #[test]
+    fn long_share_codes_keep_their_own_stored_copy() {
+        let code = format!("code:{}", "a".repeat(400));
+        let paths: BTreeSet<PathBuf> = ["", "?size=large", "?pack=campaign", "b"].iter().map(|end| cache_path(&format!("{code}{end}"), 3)).collect();
+        assert_eq!(paths.len(), 4);
+        assert_ne!(cache_path(&code, 3), cache_path(&code, 4));
+        // Short names stay as they were, so copies already stored are still found.
+        assert!(cache_path("ember?size=large", 3).ends_with("ember_size_large-3.filter"));
     }
 
     #[test]

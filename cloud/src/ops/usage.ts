@@ -125,7 +125,7 @@ export const LIMITS: Limit[] = [
     // Not a quota: each run gets 10 ms of CPU. Many stopped runs mean some page or job is too heavy.
     max: 100,
     period: "day",
-    effect: "Those requests or jobs failed. A few a day (big filter rebuilds) is normal; many means a page got too heavy.",
+    effect: "Those requests or jobs failed. A few a day is normal. Many in a short time usually means one visitor or app asking for something heavy over and over; the Cloudflare usage report on GitHub shows the hour and the kind.",
   },
 ];
 

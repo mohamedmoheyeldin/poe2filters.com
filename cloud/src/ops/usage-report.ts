@@ -66,6 +66,9 @@ export function extraQueries(account: string, nowMs: number): Record<string, str
     workerStatus: `{ ${acct}
       workersInvocationsAdaptive(limit: 50, filter: { ${day} }) { sum { requests } dimensions { scriptName status } }
     } } }`,
+    stoppedByHour: `{ ${acct}
+      workersInvocationsAdaptive(limit: 200, filter: { ${day}, status_neq: "success" }) { sum { requests } dimensions { scriptName status eventType datetimeHour } }
+    } } }`,
   };
 }
 
@@ -88,6 +91,8 @@ const STATUS: Record<Level | "ok", string> = {
   warning: "Over 80%",
   limit: "**LIMIT REACHED**",
 };
+/** What started a run, in words. */
+const KIND: Record<string, string> = { fetch: "visitor or app request", cron: "scheduled job", queue: "queue job" };
 /** Worker error rate (last 24 h) that earns a warning, once there's enough traffic to judge. */
 export const ERROR_RATE_WARN = 0.02;
 const ERROR_MIN_REQUESTS = 200;
@@ -204,6 +209,18 @@ export function buildReport(data: Awaited<ReturnType<typeof collect>>): Report {
     if (bad.length) {
       out.push(`**Runs that didn't succeed**`, "", `| Worker | Outcome | Count |`, `| --- | --- | ---: |`);
       for (const r of bad.sort((a, b) => (b.sum?.requests ?? 0) - (a.sum?.requests ?? 0))) out.push(`| ${r.dimensions?.scriptName} | ${r.dimensions?.status} | ${n(r.sum?.requests)} |`);
+      out.push("");
+    }
+  }
+  // When they were stopped: one short burst (a crawler, a release) reads very differently from a
+  // steady trickle (a page or job that is always too heavy).
+  if (extra.ok.stoppedByHour) {
+    const stopped = (extra.ok.stoppedByHour.workersInvocationsAdaptive ?? []).filter((r) => /^exceeded/i.test(r.dimensions?.status ?? ""));
+    if (stopped.length) {
+      out.push(`**When runs were stopped for using too much CPU or memory**`, "", `| Hour (UTC) | Worker | Kind | Count |`, `| --- | --- | --- | ---: |`);
+      for (const r of stopped.sort((a, b) => byText(a.dimensions?.datetimeHour ?? "", b.dimensions?.datetimeHour ?? ""))) {
+        out.push(`| ${(r.dimensions?.datetimeHour ?? "?").replace("T", " ").slice(0, 16)} | ${r.dimensions?.scriptName} | ${KIND[r.dimensions?.eventType ?? ""] ?? r.dimensions?.eventType ?? "?"} | ${n(r.sum?.requests)} |`);
+      }
       out.push("");
     }
   }

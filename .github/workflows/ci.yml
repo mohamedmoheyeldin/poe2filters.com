@@ -284,7 +284,7 @@ jobs:
         run: cargo test --locked
       - name: Coverage tool
         if: runner.os == 'Linux'
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-llvm-cov
       - name: Tests (with coverage)
@@ -395,6 +395,10 @@ jobs:
         id: local
         if: env.RUN == 'true'
         working-directory: quality
+        env:
+          # The build asks GitHub for the newest app release (cloud/scripts/prerender.mjs). Without
+          # the token GitHub sometimes refuses shared runners, and the Desktop app page test fails.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           nohup node local-site.mjs > "$RUNNER_TEMP/site.log" 2>&1 &
           for i in $(seq 1 90); do grep -q "Local site ready" "$RUNNER_TEMP/site.log" && exit 0; sleep 2; done
@@ -509,7 +513,7 @@ jobs:
       - name: Scan
         id: scan
         if: steps.token.outputs.present == 'true'
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
