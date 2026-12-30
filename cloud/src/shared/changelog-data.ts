@@ -22,6 +22,63 @@ export interface ChangelogHistory { title: string; items: string[] }
 /** Released versions, newest first. */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    "name": "Beta V17",
+    "id": "beta-v17",
+    "date": "2026-12-30",
+    "build": "",
+    "summary": "Filters load reliably again at busy times, and stacks of the same drop stand out more.",
+    "note": "",
+    "groups": [
+      {
+        "name": "Changed",
+        "items": [
+          {
+            "tags": [
+              "Filters"
+            ],
+            "text": "Repeated drops are easier to read in every filter: when several of the same currency, rune or fragment drop together as one stack, that single label now stands out one step more than a single piece, so a pile is easy to spot and grab. (The game draws one label per drop, so separate drops can't be merged by any filter.)"
+          },
+          {
+            "tags": [
+              "Filters",
+              "Website"
+            ],
+            "text": "Currency tiers no longer follow trade prices. Every filter uses its own fixed tiers until Grinding Gear Games' own exchange data can be used."
+          }
+        ]
+      },
+      {
+        "name": "Fixed",
+        "items": [
+          {
+            "tags": [
+              "App",
+              "Website"
+            ],
+            "text": "Adaptive Filtering and share-link filters load reliably again: when the app asked for the same filter many times in a row, the site could stop answering for a while."
+          },
+          {
+            "tags": [
+              "Website"
+            ],
+            "text": "Importing a filter keeps the changes you made to a tier's look again, instead of taking the look of its louder stack rule."
+          }
+        ]
+      },
+      {
+        "name": "Removed",
+        "items": [
+          {
+            "tags": [
+              "Website"
+            ],
+            "text": "The editor no longer links items to outside wiki and database sites; every item still links to its tier list and its place in the filter."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "name": "Beta V16",
     "id": "beta-v16",
     "date": "2026-12-17",
