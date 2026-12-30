@@ -1431,6 +1431,63 @@ mod tests {
     }
 
     #[test]
+    fn the_site_is_left_alone_for_a_while_after_every_answer() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::sync::atomic::{AtomicBool, AtomicUsize};
+        use std::sync::Arc;
+        // A stand-in for poe2filters.com that counts the requests and can be switched to fail.
+        let (up, hits) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicUsize::new(0)));
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let origin = format!("http://{}", l.local_addr().unwrap());
+        let (up2, hits2) = (up.clone(), hits.clone());
+        std::thread::spawn(move || {
+            for mut s in l.incoming().flatten() {
+                let mut r = BufReader::new(s.try_clone().unwrap());
+                let mut line = String::new();
+                while r.read_line(&mut line).unwrap_or(0) > 2 {
+                    line.clear();
+                }
+                hits2.fetch_add(1, Ordering::SeqCst);
+                let (status, body) = if up2.load(Ordering::SeqCst) { (200, "Show # test\n") } else { (503, "{}") };
+                let _ = write!(s, "HTTP/1.1 {status} X\r\ncontent-length: {}\r\nconnection: close\r\nx-filter-name: Test\r\nx-filter-rev: r1\r\n\r\n{body}", body.len());
+            }
+        });
+        crate::site::TEST_ORIGIN.with(|t| *t.borrow_mut() = Some(origin));
+
+        let look = format!("testlook{}", std::process::id());
+        let p = cache_path(&look, 2);
+        let asked = || hits.load(Ordering::SeqCst);
+        // As if the last answer was long ago.
+        let later = || ASKED_SITE.lock().unwrap().get_mut(&p).unwrap().at = 0;
+
+        // It fails, and nothing is stored: the same error again, without asking again.
+        let first = look_at(&look, 2, true).unwrap_err();
+        assert_eq!(look_at(&look, 2, true).unwrap_err(), first);
+        assert_eq!(asked(), 1);
+
+        // Asked again once the wait is over. A good answer is stored and used again.
+        up.store(true, Ordering::SeqCst);
+        later();
+        let good = look_at(&look, 2, true).unwrap();
+        assert_eq!(good, ("Show # test\n".to_string(), "Test".to_string(), "r1".to_string()));
+        assert_eq!(look_at(&look, 2, true).unwrap(), good);
+        assert_eq!(look_at(&look, 2, false).unwrap(), good);
+        assert_eq!(asked(), 2);
+
+        // Down again: the stored copy, asked for once. Another strictness gets the nearest one stored.
+        up.store(false, Ordering::SeqCst);
+        later();
+        assert_eq!(look_at(&look, 2, true).unwrap(), good);
+        assert_eq!(look_at(&look, 2, true).unwrap(), good);
+        assert_eq!(asked(), 3);
+        assert_eq!(look_at(&look, 4, true).unwrap(), good);
+
+        crate::site::TEST_ORIGIN.with(|t| *t.borrow_mut() = None);
+        let _ = fs::remove_file(&p);
+        let _ = fs::remove_file(p.with_extension("json"));
+    }
+
+    #[test]
     fn long_share_codes_keep_their_own_stored_copy() {
         let code = format!("code:{}", "a".repeat(400));
         let paths: BTreeSet<PathBuf> = ["", "?size=large", "?pack=campaign", "b"].iter().map(|end| cache_path(&format!("{code}{end}"), 3)).collect();
