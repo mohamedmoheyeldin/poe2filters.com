@@ -22,6 +22,7 @@ How this file is written (scripts/changelog.mjs reads it; `node scripts/changelo
 
 ### Fixed
 
+- [App] [Website] Adaptive Filtering and share-link filters load reliably again: when the app asked for the same filter many times in a row, the site could stop answering for a while.
 - [Website] Importing a filter keeps the changes you made to a tier's look again, instead of taking the look of its louder stack rule.
 
 ### Removed

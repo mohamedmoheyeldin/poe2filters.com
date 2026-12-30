@@ -73,9 +73,9 @@ export async function handleApi(req: Request, env: Env, deps: Deps): Promise<Res
   if (route === "GET /api/changes") return changes(url, env, deps);
   // The desktop app: current versions of the site filters it installed, and a share link's filter.
   if (route === "GET /api/filters/versions") return filterVersions(url, env);
-  if (route === "GET /api/recipe-filter") return recipeFilter(url, env);
+  if (route === "GET /api/recipe-filter") return recipeFilter(url, env, deps);
   // The desktop app's Adaptive Filtering: a main filter for one look, strictness and class.
-  if (route === "GET /api/main-filter") return mainFilter(url, env);
+  if (route === "GET /api/main-filter") return mainFilter(url, env, deps);
   if (route === "GET /api/main-looks") return json(mainLooks(), 200, { "cache-control": "public, max-age=3600" });
   const one = /^\/api\/filters\/([\w-]{1,80})(\/text)?$/.exec(url.pathname);
   if (one && req.method === "GET") {
@@ -345,7 +345,7 @@ function editorBase(url: URL, env: Env): Response {
  * (the same build as the editor: the player's changes on top of the newest rules).
  * The desktop app installs and keeps it updated; x-filter-rev changes when the rules does.
  */
-async function recipeFilter(url: URL, env: Env): Promise<Response> {
+async function recipeFilter(url: URL, env: Env, deps: Deps): Promise<Response> {
   const code = (url.searchParams.get("f") ?? "").trim();
   if (!code || code.length > 60_000 || !/^[\w-]+$/.test(code)) return apiError(400, "bad_code", "That isn't a share link or code from the editor");
   let doc: { name?: unknown; recipe?: unknown };
@@ -358,7 +358,7 @@ async function recipeFilter(url: URL, env: Env): Promise<Response> {
   if (problem) return apiError(400, "bad_recipe", problem);
   const recipe = doc.recipe as Recipe;
   const name = typeof doc.name === "string" && NAME_RE.test(doc.name.trim()) ? doc.name.trim() : "My filter";
-  return recipeResponse(env, recipe, name);
+  return recipeResponse(url, env, deps, recipe, name);
 }
 
 interface SoundChoice { id: string; name: string; text: string }
@@ -383,7 +383,7 @@ function mainLooks(): { looks: { id: string; name: string; description: string; 
  * change strictness; a class is applied to main filters only. Unknown choices are refused, not
  * guessed; an uploaded file with no recipe answers 409 "fixed" (it has one strictness only).
  */
-async function mainFilter(url: URL, env: Env): Promise<Response> {
+async function mainFilter(url: URL, env: Env, deps: Deps): Promise<Response> {
   const q = url.searchParams;
   const level = Number(q.get("level"));
   if (!Number.isInteger(level) || level < 0 || level > 6) return apiError(400, "bad_level", "Strictness must be 0 to 6");
@@ -427,7 +427,7 @@ async function mainFilter(url: URL, env: Env): Promise<Response> {
     if (found === "fixed") return apiError(409, "fixed", "This filter was uploaded as a file, so it has one strictness only");
     const problem = recipeProblem(found.recipe);
     if (problem) return apiError(400, "bad_recipe", problem);
-    return recipeResponse(env, at(found.recipe), found.name);
+    return recipeResponse(url, env, deps, at(found.recipe), found.name);
   }
   const code = q.get("f");
   if (code) {
@@ -441,7 +441,7 @@ async function mainFilter(url: URL, env: Env): Promise<Response> {
     const problem = recipeProblem(doc.recipe);
     if (problem) return apiError(400, "bad_recipe", problem);
     const name = typeof doc.name === "string" && NAME_RE.test(doc.name.trim()) ? doc.name.trim() : "My filter";
-    return recipeResponse(env, at(doc.recipe as Recipe), name);
+    return recipeResponse(url, env, deps, at(doc.recipe as Recipe), name);
   }
   // Older copies of the desktop app may still ask for a look that is no longer offered: they get
   // the signature look (templateById), so their filter keeps updating until the app is updated.
@@ -449,19 +449,49 @@ async function mainFilter(url: URL, env: Env): Promise<Response> {
   const cls = q.get("cls") ?? "";
   if (!TEMPLATES.some((t) => t.id === look)) return apiError(400, "bad_look", "Unknown look");
   const choice = { look, level, cls, size, pack, library: lib === "none" ? "" : lib };
-  return recipeResponse(env, mainRecipe(choice), mainName({ ...choice, look: templateById(look)!.id }));
+  return recipeResponse(url, env, deps, mainRecipe(choice), mainName({ ...choice, look: templateById(look)!.id }));
 }
 
-/** Build a recipe on the newest base and answer with the .filter (shared by share codes and main filters). */
-async function recipeResponse(_env: Env, recipe: Recipe, name: string): Promise<Response> {
-  return new Response(applyRecipe("", recipe, name).text, {
-    headers: {
-      "content-type": "text/plain; charset=utf-8",
-      "cache-control": "public, max-age=300",
-      "x-filter-name": encodeURIComponent(name),
-      "x-filter-rev": `own-${OWN_BASE_VERSION}:${await recipeHash(recipe)}`,
-    },
-  });
+/** How long Cloudflare keeps a finished filter. A deploy starts a new set, so it is never out of date. */
+const BUILT_TTL_S = 7 * 24 * 3600;
+
+/**
+ * Build a recipe on the newest base and answer with the .filter (shared by share codes and main filters).
+ *
+ * Building takes 10 to 60 ms of CPU and the free plan allows 10 ms a run: Cloudflare lets that pass
+ * until one address asks again and again, then stops every build there (2026-12-29: 94 in 46 minutes).
+ * So the finished file is kept in Cloudflare's cache and only the first request at a location builds it.
+ */
+async function recipeResponse(url: URL, env: Env, deps: Deps, recipe: Recipe, name: string): Promise<Response> {
+  const rev = `own-${OWN_BASE_VERSION}:${await recipeHash(recipe)}`;
+  const headers = {
+    "content-type": "text/plain; charset=utf-8",
+    "cache-control": "public, max-age=300",
+    "x-filter-name": encodeURIComponent(name),
+    "x-filter-rev": rev,
+  };
+  const cache = builtCache(url);
+  const deploy = env.CF_VERSION_METADATA?.id;
+  // The deploy is part of the key: a change to a look or the build code never serves an older file.
+  const key = cache && deploy ? `${url.origin}/built-filter/${deploy}/${encodeURIComponent(rev)}?name=${encodeURIComponent(name)}` : null;
+  if (cache && key) {
+    const hit = await cache.match(key).catch(() => undefined);
+    if (hit) return new Response(hit.body, { headers });
+  }
+  const text = applyRecipe("", recipe, name).text;
+  if (cache && key) {
+    const kept = new Response(text, { headers: { "content-type": headers["content-type"], "cache-control": `public, max-age=${BUILT_TTL_S}` } });
+    const put = cache.put(key, kept).catch((e) => log("built_cache_failed", { error: String(e) }));
+    if (deps.waitUntil) deps.waitUntil(put);
+    else await put;
+  }
+  return new Response(text, { headers });
+}
+
+/** Cloudflare's cache for this location. Not on a local dev server, where the build code changes under a running Worker. */
+function builtCache(url: URL): Cache | undefined {
+  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return undefined;
+  return (globalThis as { caches?: { default?: Cache } }).caches?.default;
 }
 
 /** The editor's share code: base64url of the deflate-raw JSON { name, recipe } (editor/state.ts encodeRecipe). */

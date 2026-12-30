@@ -20,7 +20,8 @@ function cloudflare(opts: { requests?: number; errors?: number; fail?: string[] 
           ? [{ sum: { requests, errors: opts.errors ?? 0, subrequests: 0 }, quantiles: { cpuTimeP50: 1200, cpuTimeP99: 8000 }, dimensions: { scriptName: "poe2-filter-updater-cloud" } }]
           : [
               { sum: { requests }, dimensions: { scriptName: "poe2-filter-updater-cloud", status: "success" } },
-              { sum: { requests: 3 }, dimensions: { scriptName: "poe2-filter-updater-cloud", status: "exceededCpu" } },
+              { sum: { requests: 3 }, dimensions: { scriptName: "poe2-filter-updater-cloud", status: "exceededCpu", eventType: "fetch", datetimeHour: "2026-12-09T16:00:00Z" } },
+              { sum: { requests: 1 }, dimensions: { scriptName: "poe2-filter-updater-cloud", status: "exceededCpu", eventType: "alarm", datetimeHour: "2026-12-09T09:00:00Z" } },
             ]
         : [{ sum: { requests, errors: opts.errors ?? 0, subrequests: 0 }, quantiles: { cpuTimeP50: 1200, cpuTimeP99: 8000 }, dimensions: { scriptName: "poe2-filter-updater-cloud" } }],
       d1AnalyticsAdaptiveGroups: [{ sum: { rowsRead: 1000, rowsWritten: 10 } }],
@@ -41,19 +42,21 @@ describe("Cloudflare usage report (GitHub Action)", () => {
     const r = buildReport(await collect(cloudflare(), "t", ACCOUNT, NOW));
     expect(r.failures).toEqual([]);
     expect(r.warnings).toEqual([]);
-    expect(r.usage.worker_requests).toBe(1003);
-    expect(r.markdown).toContain("| Worker requests today | 1,003 | 100,000 | 1.0% | OK |");
+    expect(r.usage.worker_requests).toBe(1004);
+    expect(r.markdown).toContain("| Worker requests today | 1,004 | 100,000 | 1.0% | OK |");
     expect(r.markdown).toContain("| 2026-12-09 | 120 | 300 |");
     expect(r.markdown).toContain("| /filters | 120 | 300 |");
     expect(r.markdown).toContain("| reddit.com |");
     expect(r.markdown).toContain("exceededCpu");
+    expect(r.markdown).toContain("| 2026-12-09 16:00 | poe2-filter-updater-cloud | visitor or app request | 3 |");
+    expect(r.markdown).toContain("| 2026-12-09 09:00 | poe2-filter-updater-cloud | alarm | 1 |");
     expect(r.markdown).toContain("1.2 ms");
-    expect(r.headline).toBe("Worker requests today: 1,003 of 100,000; D1 rows read today: 1,000; visits 2026-12-09: 120 (300 page views); every section read");
+    expect(r.headline).toBe("Worker requests today: 1,004 of 100,000; D1 rows read today: 1,000; visits 2026-12-09: 120 (300 page views); every section read");
   });
 
   it("fails at 80% of a limit and warns when a Worker's error rate is high", async () => {
     const r = buildReport(await collect(cloudflare({ requests: 85_000, errors: 5_000 }), "t", ACCOUNT, NOW));
-    expect(r.failures.join()).toMatch(/Worker requests today: 85,003 of 100,000 \(85%\)/);
+    expect(r.failures.join()).toMatch(/Worker requests today: 85,004 of 100,000 \(85%\)/);
     expect(r.markdown).toContain("Over 80%");
     expect(r.markdown).toContain("[!CAUTION]");
     expect(r.warnings.join()).toMatch(/poe2-filter-updater-cloud: 5.9% of requests failed/);
@@ -70,7 +73,7 @@ describe("Cloudflare usage report (GitHub Action)", () => {
     expect(r.failures).toHaveLength(1);
     expect(r.failures[0]).toMatch(/Couldn't read d1 usage .*no access/);
     expect(r.markdown).toContain("| D1 rows read today | not readable |");
-    expect(r.markdown).toContain("| Worker requests today | 1,003 |");
+    expect(r.markdown).toContain("| Worker requests today | 1,004 |");
     expect(r.markdown).toContain("Not readable: HTTP 200: no access");
     expect(r.headline).toContain("not readable: d1, topCountries, topPages, topReferrers, visitorsByDay");
   });

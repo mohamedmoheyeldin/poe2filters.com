@@ -28,7 +28,7 @@ and emails you when a limit gets close:
 | R2 Class B (reads): 10,000,000 / month | monthly | Same. |
 | R2 storage: 10 GB | | Charged above this. |
 | D1 database size: 500 MB each, 5 GB total | | New rows stop saving. |
-| Worker runs stopped for too much CPU (10 ms each) | | Not a quota: 100+ in a day means something got too heavy. |
+| Worker runs stopped for too much CPU (10 ms each) | | Not a quota: 100+ in a day means something heavy is asked for again and again. |
 
 You get an email:
 
@@ -86,7 +86,8 @@ page (Actions > Cloudflare usage > a run > **Summary**):
 - every free-plan limit above, used and share, with the same "on pace / 80% / reached" levels;
 - visitors from Web Analytics: visits and page views per day for a week, and for the last 24 hours
   the top pages, where visitors came from, and countries;
-- each Worker's requests, errors, error rate and CPU time (p50 and p99), and runs that didn't succeed.
+- each Worker's requests, errors, error rate and CPU time (p50 and p99), runs that didn't succeed,
+  and the hour and kind (visitor or app request, scheduled job, queue job) of runs stopped for CPU.
 
 The run **fails, and GitHub emails you**, when a limit is at 80% or more, or when one of the usage
 queries the hourly alert email depends on stops working (expired token, Cloudflare API change), so
@@ -103,4 +104,9 @@ Run it on your PC: `$env:CF_ANALYTICS_TOKEN = Get-Clipboard; $env:CF_ACCOUNT_ID 
   Workers & Pages > Plans) lifts every daily limit to 10 million requests a month.
 - **D1 rows read**: usually one query scanning a whole table. Storage & databases > D1 >
   `poe2fu-db` > Metrics > Queries lists the most expensive ones.
+- **Runs stopped for too much CPU**: open the GitHub report and look at when it happened. A burst in
+  one or two hours is usually one app or crawler repeating a heavy request; Workers & Pages >
+  `poe2-filter-updater-cloud` > Observability names the address (kept for about 3 days). Building a
+  filter on request (`/api/main-filter`, `/api/recipe-filter`) is the heaviest thing the site does, so
+  finished files are kept in Cloudflare's cache (`recipeResponse` in `cloud/src/routes/api.ts`).
 - **R2 storage**: lower how many old releases are kept (`pruneReleases`).
