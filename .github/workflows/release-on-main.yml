@@ -9,7 +9,10 @@ name: Release on main
 #   2. Updater self-test  the end-to-end updater check (about 12 minutes), app releases only.
 #   3. Release            release.yml: tests, builds Windows, macOS and Linux, signs the update files
 #                         and publishes the release with latest.json, named after the release name.
-#   4. Sync dev           merges main back into dev (every merge, app release or not), rebuilding the
+#   4. Refresh the site   runs the website deploy of this commit again: the site is built with the
+#                         newest app version in it, and it went live before the app was published.
+#                         App releases only.
+#   5. Sync dev           merges main back into dev (every merge, app release or not), rebuilding the
 #                         files made from the changelog, so the next release starts from main.
 #
 # Why release.yml is called here instead of being started by the tag: a tag pushed with the
@@ -102,6 +105,47 @@ jobs:
     with:
       tag: ${{ needs.plan.outputs.tag }}
     secrets: inherit
+
+  # The download buttons on /desktop come from a file made at deploy time (cloud/src/prerender.ts).
+  # The website deploy of this merge finished long before the app was published, so without this
+  # the page keeps offering the previous installers until the next deploy.
+  refresh_site:
+    name: Show the new app on the website
+    needs: [plan, release]
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read # reads which commit main is on
+      actions: write # runs the deploy job again
+    steps:
+      - name: Run this commit's website deploy again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # A job can only run again once its whole run is finished.
+          for i in $(seq 1 80); do
+            run=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push" --jq '.workflow_runs[0] // empty | "\(.id) \(.status)"')
+            [ "${run#* }" = "completed" ] && break
+            sleep 30
+          done
+          if [ "${run#* }" != "completed" ]; then
+            echo "::error::The CI run of this commit didn't finish. Once it has, re-run its \"Deploy the website\" job by hand."
+            exit 1
+          fi
+          # Never put an older commit back: a newer merge into main deploys by itself.
+          if [ "$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)" != "$GITHUB_SHA" ]; then
+            echo "::notice::main has a newer commit, and its own deploy shows the new app."
+            exit 0
+          fi
+          job=$(gh api "repos/$REPO/actions/runs/${run% *}/jobs?per_page=100" --jq '.jobs[] | select(.name == "Deploy the website" and .conclusion == "success") | .id')
+          if [ -z "$job" ]; then
+            echo "::error::The website deploy of this commit didn't pass, so the site may still offer the previous app version. Fix it, then run the deploy again."
+            exit 1
+          fi
+          gh api -X POST "repos/$REPO/actions/jobs/$job/rerun" --silent
+          echo "::notice::The website is being deployed again with the new app version (CI run ${run% *})."
 
   # Runs after the release (or right away when there is none), on every merge into main.
   sync:
