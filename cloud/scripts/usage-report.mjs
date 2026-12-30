@@ -34,6 +34,20 @@ const file = join(dir, "usage-report.mjs");
 try {
   await build({ entryPoints: ["src/ops/usage-report.ts"], bundle: true, format: "esm", platform: "node", target: "node20", outfile: file, logLevel: "warning" });
   const { collect, buildReport } = await import(pathToFileURL(file).href);
+  // TEMPORARY (removed before merge): what the CPU data can be split by, and the burst's timeline.
+  {
+    const q = async (query) => { const r = await fetch("https://api.cloudflare.com/client/v4/graphql", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ query }) }); return r.json(); };
+    for (const t of ["AccountWorkersInvocationsAdaptiveDimensions", "AccountWorkersInvocationsAdaptiveSum", "AccountWorkersInvocationsAdaptiveQuantiles", "AccountWorkersInvocationsScheduled"]) {
+      const r = await q(`{ __type(name: "${t}") { fields { name } } }`);
+      console.log("TMP", t, (r.data?.__type?.fields ?? []).map((f) => f.name).join(" "), JSON.stringify(r.errors ?? null));
+    }
+    const a = `viewer { accounts(filter: { accountTag: "${account}" }) {`;
+    const win = `datetime_geq: "2026-12-29T12:00:00Z", datetime_leq: "2026-12-29T18:30:00Z"`;
+    const dump = async (name, query) => { const r = await q(query); console.log("TMP", name, JSON.stringify(r.errors ?? null)); for (const x of Object.values(r.data?.viewer?.accounts?.[0] ?? {}).flat()) console.log("TMP", name, JSON.stringify(x)); };
+    await dump("bad", `{ ${a} workersInvocationsAdaptive(limit: 300, filter: { ${win}, status: "exceededResources" }, orderBy: [datetimeMinute_ASC]) { sum { requests subrequests } quantiles { cpuTimeP50 cpuTimeP99 } dimensions { datetimeMinute } } } } }`);
+    await dump("hour", `{ ${a} workersInvocationsAdaptive(limit: 300, filter: { ${win} }, orderBy: [datetimeHour_ASC]) { sum { requests subrequests } quantiles { cpuTimeP50 cpuTimeP75 cpuTimeP99 } dimensions { datetimeHour status } } } } }`);
+    await dump("cron", `{ ${a} workersInvocationsScheduled(limit: 100, filter: { ${win} }) { cron status cpuTimeUs datetime } } } }`);
+  }
   const report = buildReport(await collect(fetch, token, account, Date.now()));
   if (summary) appendFileSync(summary, report.markdown + "\n");
   console.log(report.markdown);
