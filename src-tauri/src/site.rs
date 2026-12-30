@@ -38,7 +38,7 @@ pub struct SiteInstalled {
 
 #[cfg(test)]
 thread_local! {
-    static TEST_ORIGIN: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+    pub(crate) static TEST_ORIGIN: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
 }
 
 fn base() -> Result<String, String> {

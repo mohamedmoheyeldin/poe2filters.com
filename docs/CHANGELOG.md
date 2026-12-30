@@ -16,8 +16,9 @@ How this file is written (scripts/changelog.mjs reads it; `node scripts/changelo
 ## Unreleased
 
 ## Beta V17 - 2026-12-30
+<!-- build: 0.17.0 -->
 
-Filters load reliably again at busy times, and stacks of the same drop stand out more.
+The app and the site load filters reliably again at busy times, and stacks of the same drop stand out more.
 
 ### Changed
 
@@ -26,12 +27,17 @@ Filters load reliably again at busy times, and stacks of the same drop stand out
 
 ### Fixed
 
+- [App] Adaptive Filtering waits longer after each failed download instead of asking the site again every few seconds, and keeps your current filter meanwhile.
 - [App] [Website] Adaptive Filtering and share-link filters load reliably again: when the app asked for the same filter many times in a row, the site could stop answering for a while.
 - [Website] Importing a filter keeps the changes you made to a tier's look again, instead of taking the look of its louder stack rule.
 
 ### Removed
 
 - [Website] The editor no longer links items to outside wiki and database sites; every item still links to its tier list and its place in the filter.
+
+### Security
+
+- [App] On Linux, the library the app uses for notifications has a security fix.
 
 ## Beta V16 - 2026-12-17
 
