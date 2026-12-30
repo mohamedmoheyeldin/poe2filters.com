@@ -15,6 +15,10 @@ How this file is written (scripts/changelog.mjs reads it; `node scripts/changelo
 
 ## Unreleased
 
+## Beta V17 - 2026-12-30
+
+Filters load reliably again at busy times, and stacks of the same drop stand out more.
+
 ### Changed
 
 - [Filters] Repeated drops are easier to read in every filter: when several of the same currency, rune or fragment drop together as one stack, that single label now stands out one step more than a single piece, so a pile is easy to spot and grab. (The game draws one label per drop, so separate drops can't be merged by any filter.)
