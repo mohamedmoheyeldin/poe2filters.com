@@ -83,9 +83,12 @@ By hand, when needed: `npm outdated` / `npm update` in a package folder, `cargo 
 `src-tauri/`, then the tests. Lock files are always committed; CI installs with `npm ci` and
 `cargo --locked`.
 
-Known notices (December 10, 2026): `cargo audit` reports no vulnerability and four "unmaintained"
-notices for crates that Tauri and the notification library pull in (chrono, zbus_names, zvariant,
-zvariant_derive). There is no replacement to move to yet; they go away with a future Tauri release.
+Known notices (December 30, 2026): `cargo audit` reports no vulnerability and three "unmaintained"
+notices for crates that the keychain and notification libraries pull in (zbus_names, zvariant,
+zvariant_derive). There is no replacement to move to yet; they go away when those libraries move on.
+
+A new advisory fails the audit on every open dependency pull request at once, even the ones that
+don't touch the affected package. Fix it on `dev` first (`cargo update` or `npm update`).
 
 ## Under consideration (not used yet)
 
