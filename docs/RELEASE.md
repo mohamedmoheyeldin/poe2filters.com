@@ -107,6 +107,8 @@ approval, once Windows code signing is on.
      **draft** until the last job has attached the Windows files and checked that `latest.json`
      lists Windows, macOS and Linux; only then is it published as the latest release. Before that,
      players' apps and the site keep seeing the previous release;
+   - *Show the new app on the website*, which runs the newest website deploy again: the site
+     went live before the app was published, and its download buttons are filled in when it's built;
    - finally *Merge main back into dev*, which merges `main` into `dev` and rebuilds the files made
      from the changelog, so the next release starts clean. This runs after every merge into
      `main`, app release or not.
