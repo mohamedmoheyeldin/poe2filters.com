@@ -87,6 +87,9 @@ Known notices (December 30, 2026): `cargo audit` reports no vulnerability and th
 notices for crates that the keychain and notification libraries pull in (zbus_names, zvariant,
 zvariant_derive). There is no replacement to move to yet; they go away when those libraries move on.
 
+`cloud/package.json` overrides `ws` (used by Miniflare, for local runs and tests only, never by the live
+site): Miniflare pins 8.23.1, which has two high advisories. Remove the override once Miniflare moves past it.
+
 A new advisory fails the audit on every open dependency pull request at once, even the ones that
 don't touch the affected package. Fix it on `dev` first (`cargo update` or `npm update`).
 
