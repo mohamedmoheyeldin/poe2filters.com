@@ -37,16 +37,31 @@ try {
   // TEMPORARY (removed before merge): what the CPU data can be split by, and the burst's timeline.
   {
     const q = async (query) => { const r = await fetch("https://api.cloudflare.com/client/v4/graphql", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ query }) }); return r.json(); };
-    for (const t of ["AccountWorkersInvocationsAdaptiveDimensions", "AccountWorkersInvocationsAdaptiveSum", "AccountWorkersInvocationsAdaptiveQuantiles", "AccountWorkersInvocationsScheduled"]) {
-      const r = await q(`{ __type(name: "${t}") { fields { name } } }`);
-      console.log("TMP", t, (r.data?.__type?.fields ?? []).map((f) => f.name).join(" "), JSON.stringify(r.errors ?? null));
-    }
     const a = `viewer { accounts(filter: { accountTag: "${account}" }) {`;
-    const win = `datetime_geq: "2026-12-29T12:00:00Z", datetime_leq: "2026-12-29T18:30:00Z"`;
-    const dump = async (name, query) => { const r = await q(query); console.log("TMP", name, JSON.stringify(r.errors ?? null)); for (const x of Object.values(r.data?.viewer?.accounts?.[0] ?? {}).flat()) console.log("TMP", name, JSON.stringify(x)); };
-    await dump("bad", `{ ${a} workersInvocationsAdaptive(limit: 300, filter: { ${win}, status: "exceededResources" }, orderBy: [datetimeMinute_ASC]) { sum { requests subrequests } quantiles { cpuTimeP50 cpuTimeP99 } dimensions { datetimeMinute } } } } }`);
-    await dump("hour", `{ ${a} workersInvocationsAdaptive(limit: 300, filter: { ${win} }, orderBy: [datetimeHour_ASC]) { sum { requests subrequests } quantiles { cpuTimeP50 cpuTimeP75 cpuTimeP99 } dimensions { datetimeHour status } } } } }`);
-    await dump("cron", `{ ${a} workersInvocationsScheduled(limit: 100, filter: { ${win} }) { cron status cpuTimeUs datetime } } } }`);
+    const rows = async (from, to, extra = "") => {
+      const r = await q(`{ ${a} workersInvocationsAdaptive(limit: 5000, filter: { datetime_geq: "${from}", datetime_leq: "${to}" ${extra} }) { sum { requests } quantiles { cpuTimeP50 startupCpuTimeUsP50 responseBodySizeP50 memoryUsageBytesP50 wallTimeP50 } dimensions { datetime status eventType httpResponseStatus coloCode cacheStatus } } } } }`);
+      if (r.errors) console.log("TMP", JSON.stringify(r.errors));
+      return r.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive ?? [];
+    };
+    const table = (title, list, key) => {
+      const m = new Map();
+      for (const x of list) { const k = key(x); const e = m.get(k) ?? []; e.push(x); m.set(k, e); }
+      const med = (xs) => xs.sort((p, z) => p - z)[Math.floor(xs.length / 2)];
+      for (const [k, xs] of [...m].sort((p, z) => z[1].length - p[1].length).slice(0, 25)) {
+        const cpu = xs.map((x) => x.quantiles.cpuTimeP50 / 1000);
+        console.log("TMP", title, k, "rows", xs.length, "n", xs.reduce((t, x) => t + x.sum.requests, 0), "cpu med", med([...cpu]), "max", Math.max(...cpu), "over10", cpu.filter((c) => c > 10).length, "startup med", med(xs.map((x) => x.quantiles.startupCpuTimeUsP50 / 1000)));
+      }
+    };
+    const size = (x) => { const s = x.quantiles.responseBodySizeP50; return s < 1000 ? "<1k" : s < 5000 ? "1-5k" : s < 15000 ? "5-15k" : s < 40000 ? "15-40k" : s < 70000 ? "40-70k" : s < 130000 ? "70-130k" : ">130k"; };
+    const bad = await rows("2026-12-29T16:45:00Z", "2026-12-29T17:45:00Z", ', status: "exceededResources"');
+    const win = await rows("2026-12-29T16:45:00Z", "2026-12-29T17:45:00Z");
+    const day = await rows("2026-12-29T00:00:00Z", "2026-12-29T16:45:00Z");
+    const d = (x) => x.dimensions;
+    table("bad", bad, (x) => `${d(x).eventType}/${d(x).httpResponseStatus}/${d(x).coloCode}/${size(x)}/${d(x).cacheStatus}`);
+    table("window-ok", win.filter((x) => d(x).status === "success"), (x) => `${d(x).eventType}/${d(x).httpResponseStatus}/${size(x)}`);
+    table("window-ok-badcolos", win.filter((x) => d(x).status === "success" && bad.some((y) => d(y).coloCode === d(x).coloCode)), (x) => `${d(x).coloCode}/${size(x)}`);
+    table("day", day, (x) => `${d(x).eventType}/${d(x).httpResponseStatus}/${size(x)}`);
+    console.log("TMP gaps", bad.map((x) => d(x).datetime).sort().map((t, i, l) => (i ? Math.round((Date.parse(t) - Date.parse(l[i - 1])) / 1000) : 0)).join(" "));
   }
   const report = buildReport(await collect(fetch, token, account, Date.now()));
   if (summary) appendFileSync(summary, report.markdown + "\n");
