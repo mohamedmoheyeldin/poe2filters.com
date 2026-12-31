@@ -94,6 +94,8 @@ These come from Grinding Gear Games' developer rules and the project spec (`docs
   See [docs/wiki/README.md](docs/wiki/README.md).
 - By contributing you agree your work is published under the [Apache License 2.0](LICENSE): what
   comes in goes out under the same license.
+- **AI tools are welcome.** Read, understand and test what you send, the same as code you typed yourself.
+  Training AI models on this project is not welcome. See the [AI policy](AI-POLICY.md).
 - **The Adaptive Filtering engine is not open to contributions.** `src-tauri/adaptive/` and
   `data/adaptive/` are proprietary (see their LICENSE files). Pull requests that touch those folders
   are not accepted without Mohamed Moheyeldin's approval and a written assignment or license for

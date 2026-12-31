@@ -20,6 +20,10 @@ For a filter:
 
 By contributing you agree your work is published under the Apache License 2.0: what comes in goes out under the same license. The Adaptive Filtering engine and its data are not open to contributions.
 
+## AI tools and AI training
+
+You are welcome to use AI tools with this project. Please don't use the project to train AI models. The full statement, and how it fits with the licenses, is in the [AI policy](https://github.com/mohamedmoheyeldin/poe2filters.com/blob/dev/AI-POLICY.md).
+
 ## Other people's work
 
 - **Item pictures** are Grinding Gear Games' art, shown on the website only (never in a `.filter` file), with thanks.
