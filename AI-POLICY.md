@@ -26,7 +26,8 @@ I do not consent to anyone using the source code, documentation, filters, data o
 here to train, fine-tune, distill or otherwise improve an AI model, or to build a dataset for that
 purpose. This covers past, present and future versions, and copies found anywhere else.
 
-A public repository is not an invitation to train on it.
+A public repository is not an invitation to train on it. The website says the same to crawlers in its
+[robots.txt](https://poe2filters.com/robots.txt): AI search and assistants may read it, training crawlers may not.
 
 ### To OpenAI
 

@@ -333,12 +333,36 @@ export async function withPageMeta(res: Response, env: Env, path: string, reqOri
     .transform(res);
 }
 
-/** robots.txt: closed while the beta gate is on, open with the sitemap after. */
+/**
+ * Crawlers that collect pages to train AI models (AI-POLICY.md: AI is welcome, training is not).
+ * "__usage_ai-training" is the shared opt-out token that several AI companies agreed on; it is still
+ * a draft, so the known training crawlers are named too. Leave AI search and assistant fetchers
+ * (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User...) out: those are welcome.
+ */
+const AI_TRAINING_AGENTS = [
+  "__usage_ai-training",
+  "GPTBot",
+  "ClaudeBot",
+  "Google-Extended",
+  "Applebot-Extended",
+  "Amazonbot",
+  "Bytespider",
+  "CCBot",
+  "meta-externalagent",
+];
+
+/** robots.txt: closed while the beta gate is on, open with the sitemap after, never open to AI training. */
 export function robots(env: Env, reqOrigin: string): Response {
   const body = betaOn(env)
     ? "User-agent: *\nDisallow: /\n"
     : [
+        "# AI search and assistants are welcome here. Training AI models on this site is not.",
+        "# https://github.com/mohamedmoheyeldin/poe2filters.com/blob/main/AI-POLICY.md",
+        ...AI_TRAINING_AGENTS.map((a) => `User-agent: ${a}`),
+        "Disallow: /",
+        "",
         "User-agent: *",
+        "Content-Signal: search=yes, ai-input=yes, ai-train=no",
         "Allow: /",
         "Disallow: /api/",
         "Disallow: /admin",
