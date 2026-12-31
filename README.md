@@ -101,7 +101,7 @@ How builds are signed: [code signing policy](docs/CODE_SIGNING.md).
 |---|---|
 | Players | [Wiki](../../wiki) · [Discussions](../../discussions) · [Install guide](https://poe2filters.com/guide) · [Adaptive Filtering](https://poe2filters.com/adaptive) · [How the desktop app works](docs/DESKTOP-APP.md) |
 | Developers | [Building, project layout and releasing](docs/DEVELOPMENT.md) · [Changelog](docs/CHANGELOG.md) |
-| Contributors | [Contributing](CONTRIBUTING.md) · [Getting help](SUPPORT.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) |
+| Contributors | [Contributing](CONTRIBUTING.md) · [AI policy](AI-POLICY.md) · [Getting help](SUPPORT.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) |
 
 Questions, ideas and filters to show off go to [Discussions](../../discussions). Found a bug?
 [Open an issue](../../issues/new/choose). Security problems are reported privately, as described in
@@ -129,6 +129,8 @@ Credit line, ready to copy:
 > Built on PoE2 Filters by Mohamed Moheyeldin (https://poe2filters.com), Apache License 2.0.
 
 For a filter: `Filter by poe2filters.com by Mohamed Moheyeldin (https://poe2filters.com), CC BY 4.0.`
+
+**AI is welcome here, training on my work is not.** Use any AI tool you like with this project, but please don't use it to train AI models: [AI policy](AI-POLICY.md).
 
 Versions released up to Beta V5 stay under the MIT License. Details: [LICENSING.md](LICENSING.md). Other people's work: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

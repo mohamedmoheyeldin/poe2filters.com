@@ -45,6 +45,12 @@ Contributions to the code are accepted under Apache 2.0 (what comes in goes out 
 license). The engine folders take no outside contributions without Mohamed Moheyeldin's approval
 and a written assignment or license. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## AI training
+
+Using AI tools with this project is welcome. Training AI models on it is something I do not consent to.
+The full statement is in [AI-POLICY.md](AI-POLICY.md). It is a request beside the licenses, not a change
+to them: the terms in the table above stay exactly as they are.
+
 ## Other people's work
 
 Libraries, fonts and the color themes some looks are based on are listed in
