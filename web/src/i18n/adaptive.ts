@@ -1,5 +1,5 @@
 /**
- * Adaptive Filtering (Beta): its words in every language, for the home page and /desktop (the
+ * Adaptive Filtering: its words in every language, for the home page and /desktop (the
  * short section, components/poe2/adaptive.tsx) and for /adaptive (pages/adaptive.tsx).
  * Rich text uses rich.tsx markup.
  *
@@ -50,13 +50,13 @@ export interface AdaptiveText {
   pcTitle: string; pc: string; consoleTitle: string; console: string[]; consoleNote: string;
   demoTitle: string;
   faqTitle: string; faq: [string, string][];
-  betaTitle: string; beta: string; report: string; feedback: string;
+  helpTitle: string; help: string; report: string; feedback: string;
   ctaTitle: string; ctaLead: string;
 }
 
 export const ADAPTIVE: Record<Lang, AdaptiveText> = {
   en: {
-    kicker: "Adaptive Filtering · Beta", title: "A filter that adapts to your character",
+    kicker: "Adaptive Filtering", title: "A filter that adapts to your character",
     lead: "Most filter sites give you a file and leave the switching to you. Here you pick any filter once, and the free desktop app keeps it fitted to how far you are and what you play: looser while you level, tighter in the endgame, with gear for other builds dimmed. You click Reload in game when it tells you, and that's all.",
     stepsTitle: "How it works",
     steps: [
@@ -82,7 +82,7 @@ export const ADAPTIVE: Record<Lang, AdaptiveText> = {
     needs: "Adaptive Filtering is for PC players (Windows, Mac or Linux) using the desktop app, because it reads the game's local log.",
     get: "Get the app", more: "See how it works", shotAlt: "Adaptive Filtering in the app's Filters page: switched on, with the chosen filter, the status line and the Adaptive Intensity slider.",
 
-    pageKicker: "Beta · For PC players, in the desktop app", pageTitle: "How Adaptive Filtering works",
+    pageKicker: "For PC players, in the desktop app", pageTitle: "How Adaptive Filtering works",
     pageLead: "One filter for the whole game. The desktop app reads the game's local log, knows your area, level, class and ascendancy, and keeps your filter fitted to them. You click Reload.",
     pickFilter: "Pick a filter",
     flowTitle: "From the log to your loot",
@@ -163,19 +163,19 @@ export const ADAPTIVE: Record<Lang, AdaptiveText> = {
       ["Will I miss loot?", "Always Show Valuables is on by default and keeps currency, uniques, rares and anything worth trading visible at every setting. Class Awareness dims before it hides, and Why Hidden lists everything it touches, with one click to show it again."],
       ["Any class can use any weapon. Does it hide mine?", "Weapons are handled gently for that reason: at most settings, weapons your class rarely uses are only dimmed, and rare and unique ones are never touched. If you play an unusual build, set the class yourself or turn Class Awareness off in Custom."],
       ["Why do I need to reload?", "The game doesn't reload a changed filter by itself, and an app that pressed Reload for you would break the game's rules. The Reload Alert tells you when, and it's one click."],
-      ["I play several characters. Can each one have its own filter?", "Yes. By default every character shares the main filter you chose, and the app refits that one file to whoever you are playing. In the app, under Characters, you can give any character its own filter. Each of those gets its own file in the game folder, for example “Frostbite Auto” beside “Emberforge Auto”, and the app keeps all of them up to date. When you switch characters the app tells you which file is theirs, and you choose it once in the game under Options, Game, Item Filter. The app never picks it for you, because it sends nothing to the game."],
+      ["I play several characters. Do I have to set anything up for each one?", "No. Every character shares the filter you chose, and the app refits that one file to whoever you are playing, by itself, in the background. The game's log names a character only on a level-up, so after you log in the app recognizes yours at its next level-up. Until then the filter stays relaxed. The app never lists or shows your characters."],
       ["What about consoles?", "Adaptive Filtering is not available on PlayStation or Xbox: it needs the local log, which consoles don't have. Every filter works there, but changing strictness is manual. I'm exploring different ways to do this within Grinding Gear Games' rules. If I find a way to make Adaptive Filtering work directly with your Path of Exile account, I'll be the first to bring it, as long as it meets GGG's rules."],
       ["Can I use your filters?", "Yes. The filters are free to use, share and build on under CC BY 4.0: keep the credit “poe2filters.com by Mohamed Moheyeldin”. The Adaptive Filtering engine and its data are not part of that license."],
       ["Is it fully automatic?", "Almost. Detecting, deciding and writing the file are automatic. Loading it in the game is one click from you."],
       ["Can I turn it off?", "Yes. It's off until you turn it on. Turning it off stops reading the log and removes the file it wrote; your other filters are never touched."],
     ],
-    betaTitle: "Adaptive Filtering is in Beta",
-    beta: "I've tested it in every way I can, and I'm doing my best to keep the website and every filter updated. If anything doesn't work as expected, please report it. Suggestions, enhancements and changes are very welcome, and I'm happy to work with anyone who wants to help make the app better.",
+    helpTitle: "Help make it better",
+    help: "I've tested it in every way I can, and I'm doing my best to keep the website and every filter updated. If anything doesn't work as expected, please report it. Suggestions, enhancements and changes are very welcome, and I'm happy to work with anyone who wants to help make the app better.",
     report: "Report a bug", feedback: "Feedback & suggestions",
     ctaTitle: "Try it on your next character", ctaLead: "Install the app, turn on Adaptive Filtering, pick a filter. It takes about a minute.",
   },
   pt: {
-    kicker: "Adaptive Filtering · Beta", title: "Um filtro que se adapta ao seu personagem",
+    kicker: "Adaptive Filtering", title: "Um filtro que se adapta ao seu personagem",
     lead: "A maioria dos sites de filtros entrega um arquivo e deixa a troca por sua conta. Aqui você escolhe qualquer filtro uma vez, e o app gratuito para PC o mantém ajustado ao ponto em que você está e ao que você joga: mais aberto enquanto sobe de nível, mais rigoroso no endgame, com o equipamento de outras builds esmaecido. Você clica em Reload no jogo quando ele avisar, e pronto.",
     stepsTitle: "Como funciona",
     steps: [
@@ -201,7 +201,7 @@ export const ADAPTIVE: Record<Lang, AdaptiveText> = {
     needs: "O Adaptive Filtering é para jogadores de PC (Windows, Mac ou Linux) que usam o app, porque ele lê o log local do jogo.",
     get: "Baixar o app", more: "Veja como funciona", shotAlt: "Adaptive Filtering na página Filters do app: ligado, com o filtro escolhido, a linha de status e o controle Adaptive Intensity.",
 
-    pageKicker: "Beta · Para jogadores de PC, no app", pageTitle: "Como o Adaptive Filtering funciona",
+    pageKicker: "Para jogadores de PC, no app", pageTitle: "Como o Adaptive Filtering funciona",
     pageLead: "Um filtro para o jogo inteiro. O app lê o log local do jogo, sabe sua área, nível, classe e ascendência, e mantém seu filtro ajustado a eles. Você clica em Reload.",
     pickFilter: "Escolher um filtro",
     flowTitle: "Do log ao seu loot",
@@ -282,19 +282,19 @@ export const ADAPTIVE: Record<Lang, AdaptiveText> = {
       ["Vou perder loot?", "O Always Show Valuables vem ligado e mantém moedas, únicos, raros e tudo o que vale a pena negociar visíveis em qualquer ajuste. O Class Awareness esmaece antes de ocultar, e o Why Hidden lista tudo o que ele altera, com um clique para mostrar de novo."],
       ["Qualquer classe pode usar qualquer arma. Ele oculta as minhas?", "Por isso as armas são tratadas com cuidado: na maioria dos ajustes, as armas que sua classe raramente usa são apenas esmaecidas, e as raras e únicas nunca são alteradas. Se você joga uma build incomum, defina a classe por conta própria ou desligue o Class Awareness no Custom."],
       ["Por que preciso recarregar?", "O jogo não recarrega sozinho um filtro alterado, e um app que pressionasse Reload por você quebraria as regras do jogo. O Reload Alert avisa quando, e é um clique."],
-      ["Jogo com vários personagens. Cada um pode ter o seu próprio filtro?", "Sim. Por padrão, todos os personagens usam o filtro principal que você escolheu, e o aplicativo ajusta esse único arquivo a quem você está jogando. No aplicativo, em Characters, você pode dar a qualquer personagem o seu próprio filtro. Cada um ganha o seu próprio arquivo na pasta do jogo, por exemplo “Frostbite Auto” ao lado de “Emberforge Auto”, e o aplicativo mantém todos atualizados. Quando você troca de personagem, o aplicativo avisa qual é o arquivo dele, e você o escolhe uma vez no jogo em Opções, Jogo, Filtro de Itens. O aplicativo nunca escolhe por você, porque não envia nada ao jogo."],
+      ["Jogo com vários personagens. Preciso configurar algo para cada um?", "Não. Todos os personagens usam o filtro que você escolheu, e o app ajusta esse único arquivo a quem você está jogando, sozinho, em segundo plano. O log do jogo só cita um personagem quando ele sobe de nível, então, depois que você entra no jogo, o app reconhece o seu na próxima subida de nível. Até lá o filtro fica relaxado. O app nunca lista nem mostra seus personagens."],
       ["E os consoles?", "O Adaptive Filtering não está disponível no PlayStation nem no Xbox: ele precisa do log local, que os consoles não têm. Todos os filtros funcionam lá, mas mudar o rigor é manual. Estou explorando diferentes formas de fazer isso dentro das regras da Grinding Gear Games. Se eu encontrar um jeito de o Adaptive Filtering funcionar direto com a sua conta do Path of Exile, serei o primeiro a trazer, desde que respeite as regras da GGG."],
       ["Posso usar seus filtros?", "Sim. Os filtros são livres para usar, compartilhar e adaptar sob a CC BY 4.0: mantenha o crédito “poe2filters.com by Mohamed Moheyeldin”. O motor do Adaptive Filtering e seus dados não fazem parte dessa licença."],
       ["É totalmente automático?", "Quase. Detectar, decidir e gravar o arquivo são automáticos. Carregá-lo no jogo é um clique seu."],
       ["Posso desligar?", "Sim. Fica desligado até você ligar. Desligar para de ler o log e remove o arquivo que ele gravou; seus outros filtros nunca são tocados."],
     ],
-    betaTitle: "O Adaptive Filtering está em Beta",
-    beta: "Testei de todas as formas que pude e estou fazendo o meu melhor para manter o site e todos os filtros atualizados. Se algo não funcionar como esperado, por favor avise. Sugestões, melhorias e mudanças são muito bem-vindas, e fico feliz em trabalhar com qualquer pessoa que queira ajudar a melhorar o app.",
+    helpTitle: "Ajude a melhorar",
+    help: "Testei de todas as formas que pude e estou fazendo o meu melhor para manter o site e todos os filtros atualizados. Se algo não funcionar como esperado, por favor avise. Sugestões, melhorias e mudanças são muito bem-vindas, e fico feliz em trabalhar com qualquer pessoa que queira ajudar a melhorar o app.",
     report: "Relatar um bug", feedback: "Feedback e sugestões",
     ctaTitle: "Experimente no seu próximo personagem", ctaLead: "Instale o app, ligue o Adaptive Filtering, escolha um filtro. Leva cerca de um minuto.",
   },
   es: {
-    kicker: "Adaptive Filtering · Beta", title: "Un filtro que se adapta a tu personaje",
+    kicker: "Adaptive Filtering", title: "Un filtro que se adapta a tu personaje",
     lead: "La mayoría de los sitios de filtros te dan un archivo y te dejan a ti el cambio. Aquí eliges cualquier filtro una vez, y la app gratuita de escritorio lo mantiene ajustado a tu progreso y a lo que juegas: más abierto mientras subes de nivel, más estricto en el endgame, con el equipo de otras builds atenuado. Haces clic en Reload en el juego cuando te avisa, y nada más.",
     stepsTitle: "Cómo funciona",
     steps: [
@@ -320,7 +320,7 @@ export const ADAPTIVE: Record<Lang, AdaptiveText> = {
     needs: "Adaptive Filtering es para jugadores de PC (Windows, Mac o Linux) que usan la app de escritorio, porque lee el registro local del juego.",
     get: "Descargar la app", more: "Mira cómo funciona", shotAlt: "Adaptive Filtering en la página Filters de la app: activado, con el filtro elegido, la línea de estado y el control Adaptive Intensity.",
 
-    pageKicker: "Beta · Para jugadores de PC, en la app de escritorio", pageTitle: "Cómo funciona Adaptive Filtering",
+    pageKicker: "Para jugadores de PC, en la app de escritorio", pageTitle: "Cómo funciona Adaptive Filtering",
     pageLead: "Un filtro para todo el juego. La app de escritorio lee el registro local del juego, conoce tu zona, nivel, clase y ascendencia, y mantiene tu filtro ajustado a ellos. Tú haces clic en Reload.",
     pickFilter: "Elegir un filtro",
     flowTitle: "Del registro a tu botín",
@@ -401,19 +401,19 @@ export const ADAPTIVE: Record<Lang, AdaptiveText> = {
       ["¿Me perderé botín?", "Always Show Valuables viene activado y mantiene visibles la moneda, los únicos, los raros y todo lo que merece la pena comerciar en cualquier ajuste. Class Awareness atenúa antes de ocultar, y Why Hidden lista todo lo que toca, con un clic para volver a mostrarlo."],
       ["Cualquier clase puede usar cualquier arma. ¿Oculta las mías?", "Por eso las armas se tratan con suavidad: en la mayoría de los ajustes, las armas que tu clase rara vez usa solo se atenúan, y las raras y únicas nunca se tocan. Si juegas una build poco común, fija la clase tú mismo o apaga Class Awareness en Custom."],
       ["¿Por qué tengo que recargar?", "El juego no recarga por sí solo un filtro modificado, y una app que pulsara Reload por ti rompería las reglas del juego. El Reload Alert te avisa cuándo, y es un clic."],
-      ["Juego con varios personajes. ¿Puede cada uno tener su propio filtro?", "Sí. Por defecto todos los personajes comparten el filtro principal que elegiste, y la aplicación ajusta ese único archivo a quien estés jugando. En la aplicación, en Characters, puedes darle a cualquier personaje su propio filtro. Cada uno recibe su propio archivo en la carpeta del juego, por ejemplo “Frostbite Auto” junto a “Emberforge Auto”, y la aplicación los mantiene todos al día. Cuando cambias de personaje, la aplicación te dice cuál es su archivo y lo eliges una vez en el juego en Opciones, Juego, Filtro de objetos. La aplicación nunca lo elige por ti, porque no envía nada al juego."],
+      ["Juego con varios personajes. ¿Tengo que configurar algo para cada uno?", "No. Todos los personajes comparten el filtro que elegiste, y la app ajusta ese único archivo a quien estés jugando, sola y en segundo plano. El registro del juego solo nombra a un personaje cuando sube de nivel, así que después de entrar la app reconoce al tuyo en su próxima subida de nivel. Hasta entonces el filtro se mantiene relajado. La app nunca lista ni muestra tus personajes."],
       ["¿Y las consolas?", "Adaptive Filtering no está disponible en PlayStation ni en Xbox: necesita el registro local, que las consolas no tienen. Todos los filtros funcionan allí, pero cambiar el rigor es manual. Estoy explorando distintas formas de hacerlo dentro de las reglas de Grinding Gear Games. Si encuentro la manera de que Adaptive Filtering funcione directamente con tu cuenta de Path of Exile, seré el primero en traerla, siempre que cumpla las reglas de GGG."],
       ["¿Puedo usar tus filtros?", "Sí. Los filtros se pueden usar, compartir y adaptar libremente bajo CC BY 4.0: conserva el crédito “poe2filters.com by Mohamed Moheyeldin”. El motor de Adaptive Filtering y sus datos no forman parte de esa licencia."],
       ["¿Es totalmente automático?", "Casi. Detectar, decidir y escribir el archivo es automático. Cargarlo en el juego es un clic tuyo."],
       ["¿Puedo apagarlo?", "Sí. Está apagado hasta que lo actives. Apagarlo deja de leer el registro y elimina el archivo que escribió; tus otros filtros nunca se tocan."],
     ],
-    betaTitle: "Adaptive Filtering está en Beta",
-    beta: "Lo he probado de todas las formas que he podido y hago todo lo posible por mantener actualizados el sitio y todos los filtros. Si algo no funciona como esperas, por favor repórtalo. Las sugerencias, mejoras y cambios son muy bienvenidos, y con gusto trabajaré con cualquiera que quiera ayudar a mejorar la app.",
+    helpTitle: "Ayuda a mejorarlo",
+    help: "Lo he probado de todas las formas que he podido y hago todo lo posible por mantener actualizados el sitio y todos los filtros. Si algo no funciona como esperas, por favor repórtalo. Las sugerencias, mejoras y cambios son muy bienvenidos, y con gusto trabajaré con cualquiera que quiera ayudar a mejorar la app.",
     report: "Reportar un error", feedback: "Comentarios y sugerencias",
     ctaTitle: "Pruébalo con tu próximo personaje", ctaLead: "Instala la app, activa Adaptive Filtering, elige un filtro. Lleva alrededor de un minuto.",
   },
   de: {
-    kicker: "Adaptive Filtering · Beta", title: "Ein Filter, der sich deinem Charakter anpasst",
+    kicker: "Adaptive Filtering", title: "Ein Filter, der sich deinem Charakter anpasst",
     lead: "Die meisten Filterseiten geben dir eine Datei und überlassen dir das Wechseln. Hier wählst du einmal einen beliebigen Filter, und die kostenlose Desktop-App hält ihn passend zu deinem Fortschritt und deiner Klasse: offener beim Leveln, strenger im Endgame, Ausrüstung für andere Builds abgedunkelt. Du klickst im Spiel auf Reload, wenn die App es meldet, und das ist alles.",
     stepsTitle: "So funktioniert es",
     steps: [
@@ -439,7 +439,7 @@ export const ADAPTIVE: Record<Lang, AdaptiveText> = {
     needs: "Adaptive Filtering ist für PC-Spieler (Windows, Mac oder Linux) mit der Desktop-App, weil es das lokale Log des Spiels liest.",
     get: "App holen", more: "So funktioniert es", shotAlt: "Adaptive Filtering auf der Seite Filters der App: eingeschaltet, mit dem gewählten Filter, der Statuszeile und dem Regler Adaptive Intensity.",
 
-    pageKicker: "Beta · Für PC-Spieler, in der Desktop-App", pageTitle: "So funktioniert Adaptive Filtering",
+    pageKicker: "Für PC-Spieler, in der Desktop-App", pageTitle: "So funktioniert Adaptive Filtering",
     pageLead: "Ein Filter für das ganze Spiel. Die Desktop-App liest das lokale Log des Spiels, kennt dein Gebiet, dein Level, deine Klasse und deinen Aufstieg und hält deinen Filter darauf abgestimmt. Du klickst auf Reload.",
     pickFilter: "Filter wählen",
     flowTitle: "Vom Log zu deinem Loot",
@@ -520,19 +520,19 @@ export const ADAPTIVE: Record<Lang, AdaptiveText> = {
       ["Verpasse ich Loot?", "Always Show Valuables ist standardmäßig an und hält Währung, Uniques, seltene Gegenstände und alles, was sich zu handeln lohnt, bei jeder Einstellung sichtbar. Class Awareness dunkelt ab, bevor es ausblendet, und Why Hidden listet alles auf, was es anfasst, mit einem Klick zum Wiederanzeigen."],
       ["Jede Klasse kann jede Waffe nutzen. Blendet es meine aus?", "Deshalb werden Waffen behutsam behandelt: Bei den meisten Einstellungen werden Waffen, die deine Klasse selten nutzt, nur abgedunkelt, und seltene und einzigartige werden nie angetastet. Spielst du einen ungewöhnlichen Build, lege die Klasse selbst fest oder schalte Class Awareness in Custom aus."],
       ["Warum muss ich neu laden?", "Das Spiel lädt einen geänderten Filter nicht von selbst neu, und eine App, die Reload für dich drückt, würde die Spielregeln brechen. Der Reload Alert sagt dir wann, und es ist ein Klick."],
-      ["Ich spiele mehrere Charaktere. Kann jeder seinen eigenen Filter haben?", "Ja. Standardmäßig teilen sich alle Charaktere den Hauptfilter, den du gewählt hast, und die App passt diese eine Datei an den Charakter an, den du gerade spielst. In der App kannst du unter Characters jedem Charakter einen eigenen Filter geben. Jeder davon bekommt eine eigene Datei im Spielordner, zum Beispiel „Frostbite Auto“ neben „Emberforge Auto“, und die App hält alle aktuell. Wenn du den Charakter wechselst, sagt dir die App, welche Datei zu ihm gehört, und du wählst sie einmal im Spiel unter Optionen, Spiel, Gegenstandsfilter. Die App wählt sie nie für dich aus, denn sie sendet nichts an das Spiel."],
+      ["Ich spiele mehrere Charaktere. Muss ich für jeden etwas einstellen?", "Nein. Alle Charaktere teilen sich den Filter, den du gewählt hast, und die App passt diese eine Datei von selbst im Hintergrund an den Charakter an, den du gerade spielst. Das Log des Spiels nennt einen Charakter nur bei einem Levelaufstieg, deshalb erkennt die App deinen nach dem Einloggen beim nächsten Aufstieg. Bis dahin bleibt der Filter entspannt. Die App listet oder zeigt deine Charaktere nie."],
       ["Was ist mit Konsolen?", "Adaptive Filtering gibt es nicht auf PlayStation oder Xbox: Es braucht das lokale Log, das Konsolen nicht haben. Jeder Filter funktioniert dort, aber die Strenge änderst du von Hand. Ich prüfe verschiedene Wege, das im Rahmen der Regeln von Grinding Gear Games zu ermöglichen. Wenn ich einen Weg finde, Adaptive Filtering direkt mit deinem Path-of-Exile-Konto arbeiten zu lassen, bin ich der Erste, der ihn bringt, solange er den Regeln von GGG entspricht."],
       ["Darf ich deine Filter verwenden?", "Ja. Die Filter dürfen unter CC BY 4.0 frei genutzt, geteilt und weiterentwickelt werden: Behalte die Namensnennung „poe2filters.com by Mohamed Moheyeldin“ bei. Die Engine von Adaptive Filtering und ihre Daten sind nicht Teil dieser Lizenz."],
       ["Ist es vollautomatisch?", "Fast. Erkennen, Entscheiden und Schreiben der Datei laufen automatisch. Das Laden im Spiel ist ein Klick von dir."],
       ["Kann ich es ausschalten?", "Ja. Es ist aus, bis du es einschaltest. Ausschalten beendet das Lesen des Logs und entfernt die Datei, die es geschrieben hat; deine anderen Filter werden nie angefasst."],
     ],
-    betaTitle: "Adaptive Filtering ist in der Beta",
-    beta: "Ich habe es auf jede mir mögliche Weise getestet und gebe mein Bestes, die Website und jeden Filter aktuell zu halten. Wenn etwas nicht wie erwartet funktioniert, melde es bitte. Vorschläge, Verbesserungen und Änderungen sind sehr willkommen, und ich arbeite gern mit allen zusammen, die helfen möchten, die App besser zu machen.",
+    helpTitle: "Hilf mit, es besser zu machen",
+    help: "Ich habe es auf jede mir mögliche Weise getestet und gebe mein Bestes, die Website und jeden Filter aktuell zu halten. Wenn etwas nicht wie erwartet funktioniert, melde es bitte. Vorschläge, Verbesserungen und Änderungen sind sehr willkommen, und ich arbeite gern mit allen zusammen, die helfen möchten, die App besser zu machen.",
     report: "Fehler melden", feedback: "Feedback und Vorschläge",
     ctaTitle: "Probiere es mit deinem nächsten Charakter", ctaLead: "App installieren, Adaptive Filtering einschalten, Filter wählen. Das dauert etwa eine Minute.",
   },
   ru: {
-    kicker: "Adaptive Filtering · Beta", title: "Фильтр, который подстраивается под вашего персонажа",
+    kicker: "Adaptive Filtering", title: "Фильтр, который подстраивается под вашего персонажа",
     lead: "Большинство сайтов с фильтрами дают файл и оставляют переключение вам. Здесь вы один раз выбираете любой фильтр, а бесплатное приложение держит его в соответствии с вашим прогрессом и классом: мягче во время прокачки, строже в эндгейме, а экипировка для чужих билдов приглушается. Вы нажимаете Reload в игре, когда приложение сообщит, и это всё.",
     stepsTitle: "Как это работает",
     steps: [
@@ -558,7 +558,7 @@ export const ADAPTIVE: Record<Lang, AdaptiveText> = {
     needs: "Adaptive Filtering предназначен для игроков на ПК (Windows, Mac или Linux) с приложением, потому что читает локальный лог игры.",
     get: "Скачать приложение", more: "Как это работает", shotAlt: "Adaptive Filtering на странице Filters в приложении: включён, с выбранным фильтром, строкой состояния и ползунком Adaptive Intensity.",
 
-    pageKicker: "Beta · Для игроков на ПК, в приложении", pageTitle: "Как работает Adaptive Filtering",
+    pageKicker: "Для игроков на ПК, в приложении", pageTitle: "Как работает Adaptive Filtering",
     pageLead: "Один фильтр на всю игру. Приложение читает локальный лог игры, знает вашу область, уровень, класс и восхождение и держит фильтр в соответствии с ними. Вы нажимаете Reload.",
     pickFilter: "Выбрать фильтр",
     flowTitle: "От лога до вашей добычи",
@@ -639,19 +639,19 @@ export const ADAPTIVE: Record<Lang, AdaptiveText> = {
       ["Не пропущу ли я добычу?", "Always Show Valuables включено по умолчанию и оставляет валюту, уникальные и редкие предметы и всё, что стоит продать, видимыми при любой настройке. Class Awareness сначала приглушает и лишь потом скрывает, а Why Hidden перечисляет всё, что он затрагивает, с одним кликом, чтобы показать снова."],
       ["Любой класс может использовать любое оружие. Оно скроет моё?", "Поэтому с оружием обращаются бережно: на большинстве настроек оружие, которое ваш класс использует редко, только приглушается, а редкое и уникальное не затрагивается никогда. Если у вас необычный билд, задайте класс сами или отключите Class Awareness в Custom."],
       ["Зачем нужно перезагружать?", "Игра сама не перезагружает изменённый фильтр, а приложение, нажимающее Reload за вас, нарушало бы правила игры. Reload Alert сообщит когда, и это один клик."],
-      ["Я играю несколькими персонажами. Может ли у каждого быть свой фильтр?", "Да. По умолчанию все персонажи используют основной фильтр, который вы выбрали, и приложение подстраивает этот один файл под того, кем вы играете. В приложении в разделе Characters любому персонажу можно назначить свой фильтр. У каждого появляется свой файл в папке игры, например «Frostbite Auto» рядом с «Emberforge Auto», и приложение поддерживает все эти файлы в актуальном состоянии. Когда вы меняете персонажа, приложение сообщает, какой файл его, и вы один раз выбираете его в игре: Настройки, Игра, Фильтр предметов. Приложение никогда не выбирает его за вас, потому что ничего не отправляет в игру."],
+      ["Я играю несколькими персонажами. Нужно ли что-то настраивать для каждого?", "Нет. Все персонажи используют выбранный вами фильтр, и приложение само, в фоне, подстраивает этот один файл под того, кем вы играете. Журнал игры называет персонажа только при повышении уровня, поэтому после входа приложение узнаёт вашего персонажа при следующем повышении. До этого фильтр остаётся мягким. Приложение никогда не показывает список ваших персонажей."],
       ["А что с консолями?", "Adaptive Filtering недоступен на PlayStation и Xbox: ему нужен локальный лог, которого на консолях нет. Все фильтры там работают, но строгость меняется вручную. Я изучаю разные способы сделать это в рамках правил Grinding Gear Games. Если я найду способ, чтобы Adaptive Filtering работал напрямую с вашим аккаунтом Path of Exile, я первым его добавлю, при условии что он соответствует правилам GGG."],
       ["Можно ли использовать ваши фильтры?", "Да. Фильтры можно свободно использовать, распространять и дорабатывать по лицензии CC BY 4.0: сохраняйте указание авторства «poe2filters.com by Mohamed Moheyeldin». Движок Adaptive Filtering и его данные в эту лицензию не входят."],
       ["Это полностью автоматически?", "Почти. Определение, решение и запись файла происходят автоматически. Загрузка в игре — один ваш клик."],
       ["Можно ли это выключить?", "Да. Оно выключено, пока вы не включите. При выключении чтение лога прекращается, а записанный им файл удаляется; другие ваши фильтры не затрагиваются."],
     ],
-    betaTitle: "Adaptive Filtering в стадии Beta",
-    beta: "Я протестировал его всеми доступными мне способами и делаю всё возможное, чтобы сайт и каждый фильтр оставались актуальными. Если что-то работает не так, как ожидалось, пожалуйста, сообщите. Предложения, улучшения и изменения очень приветствуются, и я рад работать с каждым, кто хочет помочь сделать приложение лучше.",
+    helpTitle: "Помогите сделать лучше",
+    help: "Я протестировал его всеми доступными мне способами и делаю всё возможное, чтобы сайт и каждый фильтр оставались актуальными. Если что-то работает не так, как ожидалось, пожалуйста, сообщите. Предложения, улучшения и изменения очень приветствуются, и я рад работать с каждым, кто хочет помочь сделать приложение лучше.",
     report: "Сообщить об ошибке", feedback: "Отзывы и предложения",
     ctaTitle: "Попробуйте на следующем персонаже", ctaLead: "Установите приложение, включите Adaptive Filtering, выберите фильтр. Это занимает около минуты.",
   },
   ko: {
-    kicker: "Adaptive Filtering · Beta", title: "캐릭터에 맞춰 바뀌는 필터",
+    kicker: "Adaptive Filtering", title: "캐릭터에 맞춰 바뀌는 필터",
     lead: "대부분의 필터 사이트는 파일만 주고 교체는 직접 하게 합니다. 여기서는 필터를 한 번만 고르면 무료 데스크톱 앱이 진행도와 직업에 맞게 유지합니다. 레벨업 중에는 느슨하게, 엔드게임에서는 엄격하게, 다른 빌드용 장비는 흐리게 표시합니다. 앱이 알려 줄 때 게임에서 Reload만 누르면 됩니다.",
     stepsTitle: "작동 방식",
     steps: [
@@ -677,7 +677,7 @@ export const ADAPTIVE: Record<Lang, AdaptiveText> = {
     needs: "Adaptive Filtering은 게임의 로컬 로그를 읽기 때문에 데스크톱 앱을 쓰는 PC 플레이어(Windows, Mac, Linux)용입니다.",
     get: "앱 받기", more: "작동 방식 보기", shotAlt: "앱 Filters 페이지의 Adaptive Filtering: 켜진 상태, 선택한 필터, 상태 줄, Adaptive Intensity 슬라이더.",
 
-    pageKicker: "Beta · PC 플레이어용, 데스크톱 앱", pageTitle: "Adaptive Filtering 작동 방식",
+    pageKicker: "PC 플레이어용, 데스크톱 앱", pageTitle: "Adaptive Filtering 작동 방식",
     pageLead: "게임 전체를 위한 필터 하나. 데스크톱 앱이 게임의 로컬 로그를 읽어 지역, 레벨, 직업, 전직을 파악하고 필터를 거기에 맞게 유지합니다. Reload만 누르세요.",
     pickFilter: "필터 고르기",
     flowTitle: "로그에서 전리품까지",
@@ -758,14 +758,14 @@ export const ADAPTIVE: Record<Lang, AdaptiveText> = {
       ["전리품을 놓치게 되나요?", "Always Show Valuables가 기본으로 켜져 있어 화폐, 고유, 희귀 아이템과 거래할 만한 모든 것이 어떤 설정에서도 보입니다. Class Awareness는 숨기기 전에 먼저 흐리게 하고, Why Hidden은 건드리는 모든 것을 나열하며 한 번 클릭으로 다시 표시할 수 있습니다."],
       ["어떤 직업이든 모든 무기를 쓸 수 있는데, 내 무기를 숨기나요?", "그래서 무기는 조심스럽게 다룹니다: 대부분의 설정에서 직업이 거의 쓰지 않는 무기는 흐리게만 표시하고, 희귀와 고유 무기는 절대 건드리지 않습니다. 특이한 빌드라면 직업을 직접 지정하거나 Custom에서 Class Awareness를 끄세요."],
       ["왜 다시 불러와야 하나요?", "게임은 바뀐 필터를 스스로 다시 불러오지 않고, 대신 Reload를 눌러 주는 앱은 게임 규칙을 어기게 됩니다. Reload Alert가 때를 알려 주며, 클릭 한 번이면 됩니다."],
-      ["캐릭터를 여러 개 플레이합니다. 캐릭터마다 다른 필터를 쓸 수 있나요?", "네. 기본적으로 모든 캐릭터는 선택한 기본 필터를 함께 쓰고, 앱은 그 파일 하나를 지금 플레이하는 캐릭터에 맞춥니다. 앱의 Characters에서 원하는 캐릭터에 전용 필터를 지정할 수 있습니다. 그러면 게임 폴더에 캐릭터별 파일이 따로 생기고(예: “Emberforge Auto” 옆에 “Frostbite Auto”), 앱이 모든 파일을 최신 상태로 유지합니다. 캐릭터를 바꾸면 앱이 어떤 파일이 그 캐릭터의 것인지 알려 주고, 게임의 옵션, 게임, 아이템 필터에서 한 번 선택하면 됩니다. 앱은 게임에 아무것도 보내지 않으므로 대신 선택해 주지 않습니다."],
+      ["캐릭터를 여러 개 플레이합니다. 캐릭터마다 설정해야 하나요?", "아니요. 모든 캐릭터가 선택한 필터를 함께 쓰고, 앱이 백그라운드에서 알아서 그 파일 하나를 지금 플레이하는 캐릭터에 맞춥니다. 게임 로그에는 레벨업할 때만 캐릭터가 기록되므로, 접속한 뒤 다음 레벨업 때 앱이 캐릭터를 알아봅니다. 그때까지 필터는 느슨하게 유지됩니다. 앱은 캐릭터 목록을 만들거나 보여 주지 않습니다."],
       ["콘솔은 어떤가요?", "Adaptive Filtering은 PlayStation과 Xbox에서 사용할 수 없습니다: 콘솔에 없는 로컬 로그가 필요하기 때문입니다. 모든 필터는 콘솔에서 작동하지만 엄격도는 직접 바꿔야 합니다. Grinding Gear Games의 규칙 안에서 이를 가능하게 할 여러 방법을 살펴보고 있습니다. Adaptive Filtering이 패스 오브 엑자일 계정과 직접 작동하는 방법을 찾는다면, GGG의 규칙을 지키는 한 가장 먼저 제공하겠습니다."],
       ["필터를 사용해도 되나요?", "네. 필터는 CC BY 4.0에 따라 자유롭게 사용, 공유, 개작할 수 있습니다: “poe2filters.com by Mohamed Moheyeldin” 출처 표시를 유지하세요. Adaptive Filtering 엔진과 그 데이터는 이 라이선스에 포함되지 않습니다."],
       ["완전 자동인가요?", "거의 그렇습니다. 감지, 판단, 파일 쓰기는 자동입니다. 게임에서 불러오는 것만 직접 한 번 클릭합니다."],
       ["끌 수 있나요?", "네. 켜기 전까지는 꺼져 있습니다. 끄면 로그 읽기를 멈추고 써 둔 파일을 제거하며, 다른 필터는 절대 건드리지 않습니다."],
     ],
-    betaTitle: "Adaptive Filtering은 Beta입니다",
-    beta: "제가 할 수 있는 모든 방법으로 테스트했고, 웹사이트와 모든 필터를 최신으로 유지하기 위해 최선을 다하고 있습니다. 예상대로 작동하지 않는 부분이 있으면 알려 주세요. 제안, 개선, 변경은 언제나 환영하며, 앱을 더 좋게 만드는 데 도움을 주고 싶은 분이라면 누구와도 기꺼이 함께하겠습니다.",
+    helpTitle: "더 좋게 만들도록 도와주세요",
+    help: "제가 할 수 있는 모든 방법으로 테스트했고, 웹사이트와 모든 필터를 최신으로 유지하기 위해 최선을 다하고 있습니다. 예상대로 작동하지 않는 부분이 있으면 알려 주세요. 제안, 개선, 변경은 언제나 환영하며, 앱을 더 좋게 만드는 데 도움을 주고 싶은 분이라면 누구와도 기꺼이 함께하겠습니다.",
     report: "버그 신고", feedback: "피드백 및 제안",
     ctaTitle: "다음 캐릭터로 사용해 보세요", ctaLead: "앱을 설치하고, Adaptive Filtering을 켜고, 필터를 고르세요. 1분 정도면 됩니다.",
   },

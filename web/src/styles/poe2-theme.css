@@ -323,7 +323,7 @@
 .p2-stage-title { font-size: clamp(var(--p2-fs-title), 4.5vw, var(--p2-title-size)); line-height: 1.08; letter-spacing: .03em;
   background: linear-gradient(180deg, var(--p2-neutral-25) 20%, var(--p2-brand-200) 115%); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 2px 12px rgb(201 160 88 / .18)); }
-/* The release name in the footer ("Beta V1"): a small gold-edged badge. */
+/* The release name in the footer ("Version 1.0"): a small gold-edged badge. */
 .p2-version { font-family: var(--p2-font-display); letter-spacing: var(--p2-track-kicker); text-transform: uppercase; color: var(--p2-kicker); border: var(--p2-border) solid currentColor; border-radius: var(--p2-radius-pill); padding: 1px 10px; }
 .p2-ornament { display: inline-flex; align-items: center; gap: 12px; }
 .p2-ornament::before, .p2-ornament::after { content: ""; width: 28px; height: 1px; background: linear-gradient(90deg, transparent, currentColor); }
@@ -460,7 +460,6 @@
 .p2-random svg { transition: transform 160ms ease; }
 
 /* ---- /adaptive ---- */
-.ad-beta-tag { display: inline-block; vertical-align: middle; margin-inline-start: .4em; padding: 2px 9px; border-radius: 999px; background: var(--p2-brand-300); color: #17120a; font: 700 12px/1.4 var(--p2-font-body, system-ui); letter-spacing: .06em; text-transform: uppercase; }
 .ad-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; list-style: none; margin: 0 auto; padding: 0; max-width: 72rem; width: 100%; counter-reset: flow; }
 .ad-flow-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 14px; text-align: center; border: 1px solid var(--p2-panel-border, rgba(201, 162, 90, .25)); border-radius: 14px; background: rgba(201, 162, 90, .05); }
 .ad-flow-step + .ad-flow-step::before { content: "→"; position: absolute; inset-inline-start: -15px; top: 50%; transform: translate(-50%, -50%); color: var(--p2-brand-300); font-size: 20px; }

@@ -196,7 +196,7 @@ pub fn build_filter(base: &str, d: &Decision, pack: &Pack, tuning_line: &str) ->
 
     out.push(OPEN.to_string());
     out.push("#===============================================================================".into());
-    out.push("# Adaptive Filtering (Beta) · poe2filters.com · this part is rewritten by the PoE2 Filter app.".into());
+    out.push("# Adaptive Filtering · poe2filters.com · this part is rewritten by the PoE2 Filter app.".into());
     out.push(format!("# {}", d.status));
     out.push(format!("# {tuning_line} · data {}", pack.version));
     for w in d.why.iter().filter(|w| w.id.is_empty()) {

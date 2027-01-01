@@ -19,9 +19,11 @@ flowchart LR
 
 ## Release names
 
-Players only ever see a **release name**, such as **Beta V9**. Build numbers stay inside the repository and the installer file names, and never appear in the app's screens or on the website.
+Players only ever see a **release name**, such as **Version 1.0**. Releases before it were named **Beta V1** to **Beta V17**, and the [changelog](https://poe2filters.com/changelog) keeps those names. Build numbers stay inside the repository and the installer file names, and never appear in the app's screens or on the website.
 
 The app and the website each have their own release name, and a script in CI checks that the names and the build files agree.
+
+Path of Exile 2 has its own version numbers. "Path of Exile 2 1.0" always means the game and is written out in full; "Version 1.0" is a release of PoE2 Filters.
 
 ## The changelog drives everything
 
@@ -36,7 +38,7 @@ The app and the website each have their own release name, and a script in CI che
 
 1. A pull request from `dev` to `main` is opened and the checks run.
 2. The maintainer merges it.
-3. The **Cloud** workflow runs the tests, applies the database migrations and deploys to poe2filters.com. Nothing deploys if a test fails.
+3. The **CI** workflow runs the tests, applies the database migrations, deploys to poe2filters.com and checks the live site. Nothing deploys if a test fails, and a failed check after the deploy brings the previous version back.
 
 ## An app release
 

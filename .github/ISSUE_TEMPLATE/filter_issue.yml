@@ -29,7 +29,7 @@ body:
     id: version
     attributes:
       label: App release and system
-      description: The release name at the top of the app, e.g. "Beta V6, Windows 11". Leave empty for the website.
+      description: The release name at the top of the app, e.g. "Version 1.0, Windows 11". Leave empty for the website.
   - type: textarea
     id: details
     attributes:

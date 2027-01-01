@@ -1153,7 +1153,7 @@ pub fn run() {
         let marker = data_dir().join("adaptive-migrated-told");
         if !marker.exists() {
             let _ = fs::write(&marker, b"1");
-            let _ = crate::notify("LootSync is now Adaptive Filtering (Beta)", "Open PoE2 Filter and confirm once to keep your filter adapting. Until then your filter stays as it is.");
+            let _ = crate::notify("LootSync is now Adaptive Filtering", "Open PoE2 Filter and confirm once to keep your filter adapting. Until then your filter stays as it is.");
         }
     }
     sync(&s.adaptive);

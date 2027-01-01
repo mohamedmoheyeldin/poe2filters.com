@@ -15,7 +15,7 @@ Everything Adaptive hides or dims is explained, in the app, in the file and on t
 ## In the file
 
 ```
-#===== Adaptive Filtering (Beta) · poe2filters.com =====
+#===== Adaptive Filtering · poe2filters.com =====
 # Layer: Class Awareness · rule: armor-off-attribute · strength: Medium · intensity: Balanced
 # Why: Witch → Blood Mage uses Energy Shield. Never touches rare/unique, corrupted, mirrored, enchanted, quality 20, 3 sockets, item level 82+.
 Hide

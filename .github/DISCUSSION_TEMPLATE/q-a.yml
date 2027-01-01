@@ -22,7 +22,7 @@ body:
     id: version
     attributes:
       label: Filter, app release and system (if it matters)
-      description: e.g. "Emberforge IV Torch, Beta V9, Windows 11"
+      description: e.g. "Emberforge IV Torch, Version 1.0, Windows 11"
   - type: markdown
     attributes:
       value: Please don't post account details, tokens or character names.
