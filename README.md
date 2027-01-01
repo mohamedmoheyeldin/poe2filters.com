@@ -76,7 +76,7 @@ How builds are signed: [code signing policy](docs/CODE_SIGNING.md).
 
 - **One-click install** of any filter from the site, straight into the game's filter folder.
 - **Automatic updates** in the background, on the schedule you pick. Filters you edited yourself are left alone.
-- **Adaptive Filtering (Beta)**: pick a filter once and the app keeps it fitted to your level and class as you play. It only reads the game's log and writes its own filter file. [How it works](https://poe2filters.com/adaptive).
+- **Adaptive Filtering**: pick a filter once and the app keeps it fitted to your level and class as you play. It only reads the game's log and writes its own filter file. [How it works](https://poe2filters.com/adaptive).
 - **Private by design**: no account, no ads, no trackers, and it never talks to Grinding Gear Games' servers.
 
 ## Screenshots

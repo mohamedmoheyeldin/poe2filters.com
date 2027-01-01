@@ -26,7 +26,7 @@ Design and rules: [../docs/CLOUD_SYNC_SPEC.md](../docs/CLOUD_SYNC_SPEC.md). Secr
 ```sh
 cd cloud
 npm ci
-npm test            # 81 tests, incl. the spec §13 acceptance criteria
+npm test            # incl. the spec §13 acceptance criteria
 npm run typecheck
 npm run dev         # local Worker at http://localhost:8787 (local D1/R2/queue)
 ```

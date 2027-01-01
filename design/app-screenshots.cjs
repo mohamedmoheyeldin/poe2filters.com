@@ -1,6 +1,8 @@
 /**
  * Renders the desktop app's screenshots for /desktop (cloud/public/img/app/*.webp) from the real
  * ui/ files, with the Tauri backend mocked by sample data. Run: node design/app-screenshots.cjs
+ * The release name in the pictures is the app's own (RELEASE_NAME in src-tauri/src/main.rs), so run it
+ * after scripts/release.mjs when a release changes what the pictures show.
  * (needs Playwright and Python with Pillow, which turns the PNGs into 1600px-wide webp).
  */
 const path = require('path');
@@ -11,9 +13,10 @@ const { chromium } = require('playwright');
 // A fresh private folder each run, not a fixed name under /tmp that another program could plant files in.
 const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'app-shots-'));
 const DEST = path.join(__dirname, '..', 'cloud', 'public', 'img', 'app');
+const RELEASE = /const RELEASE_NAME: &str = "([^"]+)"/.exec(fs.readFileSync(path.join(__dirname, '..', 'src-tauri', 'src', 'main.rs'), 'utf8'))[1];
 const now = Math.floor(Date.now()/1000);
 const view = {
-  version: "0.8.0", release: "Beta V6",
+  version: "0.8.0", release: RELEASE,
   folders: [{ path: "C:\\Users\\Exile\\Documents\\My Games\\Path of Exile 2", exists: true }],
   settings: { folder: null, schedule: "daily", notify: true, keep_edits: true, keep_running: true,
     site: [{ id: "flt_1", name: "Emberforge Torch", by: "poe2filters.com" }, { id: "code:1", name: "My Witch Leveling", by: "You", code: "x" }] },
@@ -77,6 +80,6 @@ void (async () => {
   }
   await b.close();
   for (const n of ['top', 'updates', 'match', 'site']) {
-    execFileSync('python3', ['-c', `from PIL import Image\nim = Image.open("${OUT}/app-${n}.png").convert("RGB")\nim = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)\nim.save("${DEST}/app-${n}.webp", "WEBP", quality=86)`]);
+    execFileSync('python3', ['-c', `from PIL import Image\nim = Image.open("${OUT}/app-${n}.png").convert("RGB")\nim = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)\nim.save("${DEST}/app-${n}.webp", "WEBP", quality=86)\nim.resize((800, round(im.height / 2)), Image.LANCZOS).save("${DEST}/app-${n}-800.webp", "WEBP", quality=86)`]);
   }
 })();

@@ -100,7 +100,7 @@ Every queue message costs 3 operations (write, read, delete), and each retry one
 | Public data copy (`cloud/src/publicdata.ts`) | 1 per half-hourly run (`api`), `bases` only until the current rules' base files are all copied, `texts` only when a listed filter changed and once a day. About 50 a day, roughly 150 operations. |
 | New rules (`OWN_BASE_VERSION` bump, a release) | 2 per site filter (build, then finish): about 500 messages, 1,500 operations, queued once. |
 | Popular filters after a deploy (`cloud/src/ops/built.ts`) | 1 per filter players used on the version before, 200 at most: up to 600 operations, once per deploy. |
-| Daily price update | 7 tier checks, then 2 per filter whose tiers moved at that strictness. |
+| Price tiers | None: there is no price source, so tiers are fixed (`cloud/src/prices/store.ts`). If one returns: 7 tier checks, then 2 per filter whose tiers moved at that strictness. |
 | Filters stuck behind (`checkUnbuilt`) | 1 per filter still behind after an hour. |
 
 A rebuild queued twice is cheap: the build step sees a fresh staged copy (same rules, recipe and

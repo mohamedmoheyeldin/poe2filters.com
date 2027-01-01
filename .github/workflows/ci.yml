@@ -127,7 +127,7 @@ jobs:
           PR_BODY="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.body // ""' || true)"
           export PR_BODY
           node scripts/changelog.mjs check --base FETCH_HEAD
-      - name: Release name matches everywhere (players only see "Beta V1", never the build number)
+      - name: Release name matches everywhere (players only see "Version 1.0", never the build number)
         run: node scripts/check-versions.mjs
       - name: Design tokens are built and pass contrast
         run: node design/build-tokens.mjs --check

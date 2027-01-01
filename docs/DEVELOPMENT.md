@@ -12,7 +12,7 @@ Setup for a first contribution is in [CONTRIBUTING.md](../CONTRIBUTING.md#run-it
 | `cloud/src/editor/` | The filter editor (built into `cloud/public/editor.js`) |
 | `src-tauri/`, `ui/` | The desktop app (Rust, Tauri 2; plain HTML/CSS/JS UI) |
 | `design/` | Design tokens shared by the site and the app |
-| `docs/` | Plans, decisions, setup, secrets and the [launch checklist](RELEASE.md) |
+| `docs/` | Plans, decisions, setup, secrets and [how releases work](RELEASE.md) |
 
 Run the website locally: see [CONTRIBUTING.md](../CONTRIBUTING.md#run-it).
 
@@ -60,4 +60,4 @@ pushes a tag by hand ([RELEASE.md](RELEASE.md#app-releases-the-short-path)). Ins
 A release is cut with `node scripts/release.mjs "<release name>" <build>`: it turns the changelog's Unreleased section (`docs/CHANGELOG.md`) into the release, and the website's /changelog, its feed, /desktop/whats-new and the app's "What's new" are all built from that one file.
 
 The website deploys to poe2filters.com on every push to `main` that touches `cloud/` (after the tests pass).
-The repository has two branches: `main` is what runs on poe2filters.com, and all new work goes to `dev` first (from `feature/<short-name>` branches), then reaches `main` through a pull request; the launch steps are in [docs/RELEASE.md](RELEASE.md).
+The repository has two branches: `main` is what runs on poe2filters.com, and all new work goes to `dev` first (from `feature/<short-name>` branches), then reaches `main` through a pull request; the release steps are in [docs/RELEASE.md](RELEASE.md).

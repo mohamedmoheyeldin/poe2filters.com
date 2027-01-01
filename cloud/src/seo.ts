@@ -51,7 +51,7 @@ export const STATIC_PAGES: Record<string, { title: string; description: string; 
     priority: 0.8,
   },
   "/adaptive": {
-    title: `Adaptive Filtering (Beta): a loot filter that adapts to your level and class - ${SITE_NAME}`,
+    title: `Adaptive Filtering: a loot filter that adapts to your level and class - ${SITE_NAME}`,
     description: "Pick any loot filter once. The free desktop app reads the game's local log, follows your level, area and class, and keeps your filter fitted to them. You click Reload. For PC players.",
     priority: 0.9,
   },
@@ -72,7 +72,7 @@ export const STATIC_PAGES: Record<string, { title: string; description: string; 
   },
   "/desktop/whats-new": {
     title: `What's new in the desktop app - ${SITE_NAME}`,
-    description: "Release notes for the PoE2 Filters desktop app: what changed in each version, newest first, starting with Beta V1.",
+    description: "Release notes for the PoE2 Filters desktop app: what changed in each version, newest first.",
     priority: 0.5,
   },
   "/console": {
