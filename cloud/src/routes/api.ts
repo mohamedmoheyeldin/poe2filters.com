@@ -40,7 +40,7 @@ export async function handleApi(req: Request, env: Env, deps: Deps): Promise<Res
   }
 
   // Public routes
-  // "version" lets the deploy check (scripts/deploy-check.mjs) see that the new version is the one answering.
+  // "version" lets the deploy check (scripts/deploy-check.ts) see that the new version is the one answering.
   if (route === "GET /api/health") return json({ ok: true, version: env.CF_VERSION_METADATA?.id ?? null, latest_sha: latestCatalog(env).sha, prices: await priceStatus(env, deps) });
   if (route === "GET /api/prices") {
     // Today's trade prices (stored hourly, prices/store.ts): the editor and the website sort currency with them.

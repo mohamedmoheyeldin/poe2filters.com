@@ -3,8 +3,8 @@
  * Builds the design tokens (design/tokens/*.tokens.json, DTCG 2025.10 format) into the CSS the
  * website and the desktop app read, plus a JSON list the /design page shows.
  *
- *   node design/build-tokens.mjs           write every output
- *   node design/build-tokens.mjs --check   fail if an output is out of date, a reference is broken,
+ *   node design/build-tokens.ts           write every output
+ *   node design/build-tokens.ts --check   fail if an output is out of date, a reference is broken,
  *                                           or a text/background pair is below its contrast minimum
  *
  * Outputs (never edit these by hand):
@@ -12,7 +12,7 @@
  *   ui/tokens.css                  the desktop app (also carries the app's own tier)
  *   web/src/generated/tokens.json  the token reference on /design
  *
- * No dependencies: plain Node 18+.
+ * No dependencies: plain Node 22.18+ (it runs TypeScript as it is).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -25,16 +25,25 @@ const EXT = "com.poe2filters";
 
 /* ---------- Load and flatten ---------- */
 
-const tokens = new Map(); // path -> token
-const groups = []; // for section comments: { path, tier, description }
-const errors = [];
-let contrastPairs = [];
+/** poe2filters' own notes on a token (the DTCG format's $extensions). */
+interface Ext { cssName?: string; omitFromName?: boolean; radial?: string; angle?: string; contrast?: Pair[] }
+/** A node of a tokens file: a token (it has $value) or a group of nodes. Keys without "$" are child nodes. */
+interface Node { $type?: string; $value?: unknown; $description?: string; $deprecated?: boolean; $extensions?: { [EXT]?: Ext } }
+/** Text color, background, minimum ratio, label and, for a known failure, a note on it. */
+type Pair = [fg: string, bg: string, min: number, label: string, known?: string];
+interface Token { path: string; tier: string; declaredType?: string; value: unknown; description: string; deprecated: boolean; ext: Ext; css: string }
+interface Color { hex?: string; components: number[]; alpha?: number }
 
-function isToken(node) {
-  return node && typeof node === "object" && "$value" in node;
+const tokens = new Map<string, Token>(); // path -> token
+const groups: { path: string; tier: string; description: string }[] = []; // for section comments
+const errors: string[] = [];
+let contrastPairs: Pair[] = [];
+
+function isToken(node: Node) {
+  return "$value" in node;
 }
 
-function walk(node, tier, trail, nameTrail, inheritedType) {
+function walk(node: Node, tier: string, trail: string[], nameTrail: string[], inheritedType?: string) {
   const type = node.$type ?? inheritedType;
   if (isToken(node)) {
     const p = trail.join(".");
@@ -52,7 +61,7 @@ function walk(node, tier, trail, nameTrail, inheritedType) {
     return;
   }
   if (trail.length) groups.push({ path: trail.join("."), tier, description: node.$description ?? "" });
-  for (const [key, child] of Object.entries(node)) {
+  for (const [key, child] of Object.entries(node) as [string, Node][]) {
     if (key.startsWith("$")) continue;
     if (/[{}.]/.test(key)) errors.push(`${[...trail, key].join(".")}: names can't contain { } or .`);
     const omit = child?.$extensions?.[EXT]?.omitFromName === true;
@@ -62,7 +71,7 @@ function walk(node, tier, trail, nameTrail, inheritedType) {
 
 for (const tier of TIERS) {
   const file = path.join(ROOT, "design/tokens", `${tier}.tokens.json`);
-  const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+  const doc: Node = JSON.parse(fs.readFileSync(file, "utf8"));
   walk(doc, tier, [], [], undefined);
   const pairs = doc.$extensions?.[EXT]?.contrast;
   if (pairs) contrastPairs = contrastPairs.concat(pairs);
@@ -71,15 +80,15 @@ for (const tier of TIERS) {
 /* ---------- References and types ---------- */
 
 const REF = /^\{([^{}]+)\}$/;
-const refOf = (v) => (typeof v === "string" ? v.match(REF)?.[1] : undefined);
+const refOf = (v: unknown) => (typeof v === "string" ? v.match(REF)?.[1] : undefined);
 
-function target(ref, from) {
+function target(ref: string, from: string) {
   const t = tokens.get(ref);
   if (!t) errors.push(`${from}: {${ref}} doesn't exist`);
   return t;
 }
 
-function typeOf(t, seen = new Set()) {
+function typeOf(t: Token, seen = new Set<string>()): string {
   if (t.declaredType) return t.declaredType;
   const r = refOf(t.value);
   if (r && !seen.has(t.path)) {
@@ -92,7 +101,7 @@ function typeOf(t, seen = new Set()) {
 }
 
 /** The final value with every reference followed (for contrast and the docs). */
-function resolve(v, from, depth = 0) {
+function resolve(v: unknown, from: string, depth = 0): unknown {
   if (depth > 20) {
     errors.push(`${from}: reference loop`);
     return null;
@@ -113,29 +122,31 @@ function resolve(v, from, depth = 0) {
 
 const GENERIC_FONTS = new Set(["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-monospace", "ui-serif", "ui-sans-serif", "-apple-system"]);
 
-function hexToRgb(hex) {
+function hexToRgb(hex: string) {
   const n = Number.parseInt(hex.slice(1, 7), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function cssColor(c) {
+function cssColor(c: Color) {
   const hex = c.hex ?? "#" + c.components.map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
   const a = c.alpha ?? 1;
   if (a === 1) return hex.toLowerCase();
   return `rgba(${hexToRgb(hex).join(", ")}, ${a})`;
 }
 
-function cssFonts(list) {
+function cssFonts(list: string | string[]) {
   return (Array.isArray(list) ? list : [list]).map((f) => (GENERIC_FONTS.has(f) || !/\s/.test(f) ? f : `"${f}"`)).join(", ");
 }
 
 /** A value as CSS. References stay live as var(--p2-…) so the cascade still works. */
-function css(v, type, from) {
-  const r = refOf(v);
+function css(value: unknown, type: string, from: string): string {
+  const r = refOf(value);
   if (r) {
     const t = target(r, from);
     return t ? `var(${t.css})` : "/* broken */";
   }
+  // The type says which shape the value has (the DTCG format); a wrong one fails the build below.
+  const v = value as any;
   switch (type) {
     case "color":
       return cssColor(v);
@@ -151,11 +162,11 @@ function css(v, type, from) {
       return `cubic-bezier(${v.join(", ")})`;
     case "shadow":
       return (Array.isArray(v) ? v : [v])
-        .map((s) => [s.inset ? "inset" : "", css(s.offsetX, "dimension", from), css(s.offsetY, "dimension", from), css(s.blur, "dimension", from), css(s.spread, "dimension", from), css(s.color, "color", from)].filter(Boolean).join(" "))
+        .map((s: Record<string, unknown>) => [s.inset ? "inset" : "", css(s.offsetX, "dimension", from), css(s.offsetY, "dimension", from), css(s.blur, "dimension", from), css(s.spread, "dimension", from), css(s.color, "color", from)].filter(Boolean).join(" "))
         .join(", ");
     case "gradient": {
       const t = tokens.get(from);
-      const stops = v.map((s) => `${css(s.color, "color", from)} ${Math.round(s.position * 100)}%`).join(", ");
+      const stops = v.map((s: { color: unknown; position: number }) => `${css(s.color, "color", from)} ${Math.round(s.position * 100)}%`).join(", ");
       if (t?.ext.radial) return `radial-gradient(${t.ext.radial}, ${stops})`;
       return t?.ext.angle ? `linear-gradient(${t.ext.angle}, ${stops})` : `linear-gradient(${stops})`;
     }
@@ -169,18 +180,18 @@ function css(v, type, from) {
 
 /* ---------- Contrast (WCAG 2.2) ---------- */
 
-function luminance([r, g, b]) {
-  const f = (c) => {
+function luminance([r, g, b]: number[]) {
+  const f = (c: number) => {
     c /= 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 }
 
-function rgbOf(path) {
-  const v = resolve(`{${path}}`, "contrast");
+function rgbOf(path: string) {
+  const v = resolve(`{${path}}`, "contrast") as Partial<Color> | null;
   if (!v?.hex && !v?.components) return null;
-  return { rgb: v.hex ? hexToRgb(v.hex) : v.components.map((x) => Math.round(x * 255)), a: v.alpha ?? 1 };
+  return { rgb: v.hex ? hexToRgb(v.hex) : (v.components ?? []).map((x) => Math.round(x * 255)), a: v.alpha ?? 1 };
 }
 
 const contrast = contrastPairs.map(([fg, bg, min, label, known]) => {
@@ -201,23 +212,24 @@ const list = [...tokens.values()].map((t) => {
   return { ...t, type, cssValue: css(t.value, type, t.path) };
 });
 
-const aliasedBy = {};
+type Built = (typeof list)[number];
+const aliasedBy: Record<string, string[]> = {};
 for (const t of list) {
   const r = refOf(t.value);
   if (r) (aliasedBy[r] ??= []).push(t.path);
 }
 
-const HEADER = (what) => `/*
+const HEADER = (what: string) => `/*
  * PoE2 Filters design tokens${what}.
- * GENERATED from design/tokens/*.tokens.json by design/build-tokens.mjs. Do not edit this file:
- * change the JSON, then run \`node design/build-tokens.mjs\`. Rules: docs/design-system/README.md.
+ * GENERATED from design/tokens/*.tokens.json by design/build-tokens.ts. Do not edit this file:
+ * change the JSON, then run \`node design/build-tokens.ts\`. Rules: docs/design-system/README.md.
  *
  * Tiers: primitives (raw palette and scales), semantic (what a value is for: use these in pages),
  * components (one piece's own sizes and looks).
  */
 `;
 
-function cssFile(what, include) {
+function cssFile(what: string, include: (t: Built) => boolean) {
   let out = HEADER(what) + ":root {\n";
   let lastGroup = "";
   for (const tier of TIERS) {
@@ -236,7 +248,7 @@ function cssFile(what, include) {
   return out + "}\n";
 }
 
-const isApp = (t) => t.path === "app" || t.path.startsWith("app.");
+const isApp = (t: Built) => t.path === "app" || t.path.startsWith("app.");
 const outputs = {
   "cloud/public/tokens.css": cssFile(": the one source for how the whole site looks", (t) => !isApp(t)),
   "ui/tokens.css": cssFile(" for the desktop app (the site's tokens plus the app's own tier)", () => true),
@@ -267,7 +279,7 @@ const outputs = {
 /* ---------- Write or check ---------- */
 
 const check = process.argv.includes("--check");
-const ids = new Map();
+const ids = new Map<string, string>();
 for (const t of list) {
   if (ids.has(t.css)) errors.push(`${t.path} and ${ids.get(t.css)} both become ${t.css}`);
   ids.set(t.css, t.path);
@@ -278,15 +290,15 @@ for (const c of contrast.filter((x) => !x.pass && !x.known)) errors.push(`contra
 let stale = 0;
 for (const [rel, content] of Object.entries(outputs)) {
   const file = path.join(ROOT, rel);
-  let now = null;
+  let now: string | null = null;
   try {
     now = fs.readFileSync(file, "utf8");
   } catch (e) {
-    if (e.code !== "ENOENT") throw e;
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
   }
   if (now === content) continue;
   if (check) {
-    errors.push(`${rel} is out of date: run node design/build-tokens.mjs`);
+    errors.push(`${rel} is out of date: run node design/build-tokens.ts`);
     stale++;
   } else {
     fs.mkdirSync(path.dirname(file), { recursive: true });

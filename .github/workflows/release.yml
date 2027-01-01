@@ -281,7 +281,7 @@ jobs:
           # published, so the links point at the tag's download address, which works from then on.
           gh api "repos/${{ github.repository }}/releases?per_page=30" \
             --jq "[.[] | select(.tag_name == \"$TAG\") | .assets[] | {key: .name, value: (\"https://github.com/${{ github.repository }}/releases/download/$TAG/\" + .name)}] | from_entries" > assets.json
-          node scripts/windows-latest-json.mjs latest.json assets.json windows-installers
+          node scripts/windows-latest-json.ts latest.json assets.json windows-installers
           gh release upload "$TAG" latest.json --clobber --repo "${{ github.repository }}"
 
       - name: Publish the release (only with every system in latest.json)

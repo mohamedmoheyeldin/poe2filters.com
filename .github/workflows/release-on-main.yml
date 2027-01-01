@@ -18,7 +18,7 @@ name: Release on main
 # Why release.yml is called here instead of being started by the tag: a tag pushed with the
 # workflow's own token never starts another workflow. A tag pushed by hand still starts release.yml
 # by itself (the fallback), and this workflow then sees the tag exists and does nothing.
-# The bump itself is `node scripts/release.mjs "<name>" <build>` (or --site-only): docs/RELEASE.md.
+# The bump itself is `node scripts/release.ts "<name>" <build>` (or --site-only): docs/RELEASE.md.
 on:
   push:
     branches: [main]
@@ -52,7 +52,7 @@ jobs:
         with:
           node-version: lts/*
       - name: Release name matches everywhere
-        run: node scripts/check-versions.mjs
+        run: node scripts/check-versions.ts
       - name: Is this build already released?
         id: plan
         env:
@@ -73,7 +73,7 @@ jobs:
           newest=$(gh api "repos/$REPO/git/matching-refs/tags/v?per_page=100" --jq '.[].ref | sub("^refs/tags/v"; "")' \
             | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
           if [ -n "$newest" ] && [ "$(printf '%s\n%s\n' "$newest" "$build" | sort -V | tail -1)" != "$build" ]; then
-            echo "::error::Build $build is older than the newest tag v$newest. Bump the build with scripts/release.mjs."
+            echo "::error::Build $build is older than the newest tag v$newest. Bump the build with scripts/release.ts."
             exit 1
           fi
           echo "release=true" >> "$GITHUB_OUTPUT"
@@ -188,10 +188,10 @@ jobs:
             fi
             git commit --no-edit
           fi
-          node scripts/changelog.mjs build
+          node scripts/changelog.ts build
           if [ -n "$(git status --porcelain)" ]; then
             git add -A
             git commit -m "Changelog data rebuilt after merging main into dev"
           fi
-          node scripts/changelog.mjs check
+          node scripts/changelog.ts check
           git push origin HEAD:dev

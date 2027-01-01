@@ -2,7 +2,7 @@
 /**
  * Low-fidelity wireframes of the key flows, drawn as SVG from the plain data below, so a flow can
  * change in one edit. Output: cloud/public/img/design/flow-*.svg (shown on /design and in
- * docs/design-system/flows.md).   node design/wireframes.mjs
+ * docs/design-system/flows.md).   node design/wireframes.ts
  *
  * A screen is a list of boxes on a 12-column, 16-row grid: [col, row, cols, rows, label, kind].
  * kind: "bar" (header/footer), "title", "box" (a panel), "cta" (the one primary action), "img"
@@ -15,8 +15,12 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "cloud/public/img/design");
 
-const SHELL = [[0, 0, 12, 1, "Header · Get a filter", "bar"], [0, 15, 12, 1, "Footer", "bar"]];
-const FLOWS = {
+type Kind = "bar" | "title" | "box" | "cta" | "img" | "line" | "chip";
+type Box = [col: number, row: number, cols: number, rows: number, label: string, kind: Kind];
+interface Flow { title: string; screens: { name: string; note: string; boxes: Box[] }[] }
+
+const SHELL: Box[] = [[0, 0, 12, 1, "Header · Get a filter", "bar"], [0, 15, 12, 1, "Footer", "bar"]];
+const FLOWS: Record<string, Flow> = {
   "get-a-filter": {
     title: "Get a filter (a new player, under a minute)",
     screens: [
@@ -53,12 +57,12 @@ const FLOWS = {
 
 const C = { bg: "#110f0d", screen: "#1c1916", line: "#403a33", box: "#2a2622", text: "#beb29e", strong: "#f4eee3", gold: "#c9a058", goldFill: "#987136", img: "#241f1a" };
 const SW = 300, SH = 400, GAP = 56, PAD = 32, CELL = SW / 12, ROW = (SH - 0) / 16;
-const esc = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
-function box([c, r, w, h, label, kind]) {
+function box([c, r, w, h, label, kind]: Box) {
   const x = c * CELL, y = r * ROW, bw = w * CELL, bh = h * ROW;
   const fill = { bar: C.box, title: "none", box: C.box, cta: C.goldFill, img: C.img, line: "none", chip: C.box }[kind];
-  const stroke = { cta: C.gold, img: C.line, chip: C.gold, title: "none", line: "none" }[kind] ?? C.line;
+  const stroke = ({ cta: C.gold, img: C.line, chip: C.gold, title: "none", line: "none" } as Partial<Record<Kind, string>>)[kind] ?? C.line;
   const color = kind === "cta" ? "#fff" : kind === "title" ? C.strong : C.text;
   const size = kind === "title" ? 15 : 12;
   const font = kind === "title" ? "Cinzel, Georgia, serif" : "Inter, Arial, sans-serif";
@@ -71,7 +75,7 @@ function box([c, r, w, h, label, kind]) {
   return s;
 }
 
-function flowSvg(flow) {
+function flowSvg(flow: Flow) {
   const n = flow.screens.length;
   const W = PAD * 2 + n * SW + (n - 1) * GAP, H = PAD * 2 + 40 + SH + 56;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(flow.title)}">`;

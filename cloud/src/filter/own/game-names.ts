@@ -4,7 +4,7 @@
  * test/game-names.test.ts builds every filter the site and the app hand out and fails CI on any
  * name that is not listed here.
  *
- * How a name gets in: it must be in the 1.0 game's own item list (run cloud/scripts/check-item-names.mjs
+ * How a name gets in: it must be in the 1.0 game's own item list (run cloud/scripts/check-item-names.ts
  * on a PC, which reads Grinding Gear Games' trade data) or be seen loading in a 1.0 filter. Only then
  * add it here and to dictionary.ts. Item and class names are the game's own; this file holds facts
  * about the game, not anyone's tiers.

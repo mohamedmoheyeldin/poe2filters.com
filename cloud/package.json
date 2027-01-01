@@ -2,14 +2,17 @@
   "name": "poe2-filter-updater-cloud",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "dev": "wrangler dev",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit && tsc -p src/editor --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p src/editor --noEmit && tsc -p src/browser && tsc -p scripts && tsc -p ../scripts",
     "types": "wrangler types",
-    "tester-code": "node scripts/tester-code.mjs",
+    "tester-code": "node scripts/tester-code.ts",
     "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
-    "build:editor": "node scripts/build-editor.mjs",
+    "build:editor": "node scripts/build-editor.ts",
     "dev:local": "wrangler dev --port 8788 --local-upstream localhost:8788 --var BETA_GATE:off"
   },
   "devDependencies": {

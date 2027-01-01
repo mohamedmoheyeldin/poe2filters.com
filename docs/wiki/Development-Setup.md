@@ -4,8 +4,8 @@ How to run the website and the desktop app on your own machine. This page is the
 
 | For | Install |
 |---|---|
-| Website | [Node.js](https://nodejs.org) 20 or newer |
-| Desktop app | Node.js 20+, [Rust](https://rustup.rs), and on Linux the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) |
+| Website | [Node.js](https://nodejs.org) 22.18 or newer |
+| Desktop app | Node.js 22.18+, [Rust](https://rustup.rs), and on Linux the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) |
 
 ```sh
 git clone https://github.com/mohamedmoheyeldin/poe2filters.com.git
@@ -51,8 +51,8 @@ To point the app at your local site, set `POE2FU_CLOUD_ORIGIN=http://localhost:8
 | Worker tests (in the Workers runtime) | `cd cloud && npm test` |
 | Worker type check | `cd cloud && npm run typecheck` |
 | App tests | `cd src-tauri && cargo test` |
-| US English check | `node scripts/us-english.mjs` (`--fix` rewrites British spellings) |
-| Changelog format | `node scripts/changelog.mjs check` |
+| US English check | `node scripts/us-english.ts` (`--fix` rewrites British spellings) |
+| Changelog format | `node scripts/changelog.ts check` |
 | Accessibility, keyboard and end-to-end | See [quality/README.md](https://github.com/mohamedmoheyeldin/poe2filters.com/blob/dev/quality/README.md) |
 
 All of these also run in CI. See [CI Pipeline](CI-Pipeline).

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Cut a release from the changelog's "## Unreleased" section.
-//   node scripts/release.mjs "Version 1.1" 1.1.0 [--date 2026-12-10] [--site-only] [--dry-run]
+//   node scripts/release.ts "Version 1.1" 1.1.0 [--date 2026-12-10] [--site-only] [--dry-run]
 // It
 //   1. moves everything under "## Unreleased" into "## <name> - <date>" (with the app build),
 //   2. sets the same name and build everywhere they are written (the app, its config, the website),
@@ -14,22 +14,22 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { FILE, outputs, parse } from "./changelog.mjs";
+import { FILE, outputs, parse } from "./changelog.ts";
 
 const root = new URL("../", import.meta.url);
-const path = (p) => fileURLToPath(new URL(p, root));
+const path = (p: string) => fileURLToPath(new URL(p, root));
 const args = process.argv.slice(2);
-const flag = (f) => args.includes(f);
-const opt = (f) => (args.includes(f) ? args[args.indexOf(f) + 1] : undefined);
+const flag = (f: string) => args.includes(f);
+const opt = (f: string) => (args.includes(f) ? args[args.indexOf(f) + 1] : undefined);
 const positional = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--date");
 const [name, build] = positional;
 const dry = flag("--dry-run");
 const siteOnly = flag("--site-only");
 const date = opt("--date") ?? new Date().toISOString().slice(0, 10);
-const die = (m) => { console.error(`✗ ${m}`); process.exit(1); };
-const git = (...a) => execFileSync("git", a, { cwd: path("."), encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).trim();
+const die = (m: string): never => { console.error(`✗ ${m}`); process.exit(1); };
+const git = (...a: string[]) => execFileSync("git", a, { cwd: path("."), encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).trim();
 
-if (!name || (!siteOnly && !/^\d+\.\d+\.\d+$/.test(build ?? ""))) die('Usage: node scripts/release.mjs "<release name>" <build x.y.z> [--date YYYY-MM-DD] [--site-only] [--dry-run]');
+if (!name || (!siteOnly && !/^\d+\.\d+\.\d+$/.test(build ?? ""))) die('Usage: node scripts/release.ts "<release name>" <build x.y.z> [--date YYYY-MM-DD] [--site-only] [--dry-run]');
 if (/\d\.\d+\.\d/.test(name)) die("The release name is what players see (like \"Version 1.1\"), not a build number.");
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) die("--date must be YYYY-MM-DD");
 
@@ -52,8 +52,8 @@ const after = parse(newText);
 if (after.problems.length) die(`The new changelog would not parse:\n  ${after.problems.join("\n  ")}`);
 
 // ---- 2. versions ----
-const edits = [];
-const edit = (file, re, to, what) => {
+const edits: [file: string, text: string, what: string][] = [];
+const edit = (file: string, re: RegExp, to: string, what: string) => {
   const s = readFileSync(path(file), "utf8");
   if (!re.test(s)) die(`${file}: couldn't find ${what}`);
   edits.push([file, s.replace(re, to), what]);
@@ -74,7 +74,7 @@ try { lastTag = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"); }
 const lastDate = before.releases.find((r) => r.date)?.date;
 const since = lastTag ? [`${lastTag}..HEAD`] : lastDate ? [`--since=${lastDate}T00:00:00Z`, "HEAD"] : ["HEAD"];
 const commits = git("log", "--first-parent", "--format=%H%x09%s", ...since).split("\n").filter(Boolean);
-const prs = [];
+const prs: { pr: string; subject: string; ok: boolean }[] = [];
 for (const line of commits) {
   const [sha, subject] = line.split("\t");
   const m = /\(#(\d+)\)\s*$/.exec(subject) ?? /^Merge pull request #(\d+)/.exec(subject);
@@ -98,6 +98,6 @@ if (!dry) {
   writeFileSync(path(FILE), newText);
   for (const [file, s] of edits) writeFileSync(path(file), s);
   for (const [p, t] of Object.entries(outputs(after))) writeFileSync(path(p), t);
-  console.log("\nNext: run `node scripts/check-versions.mjs` and `node scripts/changelog.mjs check`, commit, merge into dev, then merge dev into main.");
+  console.log("\nNext: run `node scripts/check-versions.ts` and `node scripts/changelog.ts check`, commit, merge into dev, then merge dev into main.");
 }
 if (!siteOnly) console.log(`No tag to push: the merge into main makes "Release on main" tag v${build}, build and publish the app, and merge main back into dev.`);

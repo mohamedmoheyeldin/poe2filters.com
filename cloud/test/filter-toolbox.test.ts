@@ -139,7 +139,7 @@ describe("the console copy", () => {
 });
 
 describe("the sound library", () => {
-  it("names its packs and files (scripts/check-sounds.mjs checks the files exist)", () => {
+  it("names its packs and files (scripts/check-sounds.ts checks the files exist)", () => {
     expect(SOUND_LIBRARY.length).toBeGreaterThanOrEqual(10);
     expect(new Set(SOUND_LIBRARY.map((p) => p.name)).size).toBe(SOUND_LIBRARY.length);
     for (const p of SOUND_LIBRARY) {

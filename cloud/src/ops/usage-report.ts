@@ -7,7 +7,7 @@
  * check can read them), plus visitors from Web Analytics and the Worker's errors and CPU time.
  * It only reads: the token needs "Account > Account Analytics > Read" and nothing else.
  *
- * Plain functions, no Worker bindings: scripts/usage-report.mjs runs it in Node on GitHub's runners.
+ * Plain functions, no Worker bindings: scripts/usage-report.ts runs it in Node on GitHub's runners.
  */
 import { BAD_TOKEN, LIMITS, fmt, levelFor, queries, readUsage, windowAt, type Level, type Usage } from "./usage";
 import { byText } from "../filter/order";

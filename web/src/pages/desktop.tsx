@@ -1,7 +1,7 @@
 /**
  * /desktop: the desktop app's product page. What it does, how it keeps filters and itself up to
  * date, what it needs, and the downloads (Windows, macOS and Linux).
- * The screenshots are the real app UI (design/app-screenshots.cjs renders them).
+ * The screenshots are the real app UI (design/app-screenshots.ts renders them).
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { Bell01, CheckVerified01, Download01, Edit05, FolderCheck, Globe01, RefreshCcw01, ShieldTick } from "@untitledui/icons";

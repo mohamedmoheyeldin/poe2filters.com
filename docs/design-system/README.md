@@ -49,8 +49,8 @@ When two principles pull apart, the earlier one wins.
 ## Changing the system
 
 - A new value or a changed value: edit the JSON in `design/tokens/`, run
-  `node design/build-tokens.mjs`, commit the JSON and the generated files together. CI runs
-  `node design/build-tokens.mjs --check` and fails if they differ or a contrast pair drops below its
+  `node design/build-tokens.ts`, commit the JSON and the generated files together. CI runs
+  `node design/build-tokens.ts --check` and fails if they differ or a contrast pair drops below its
   minimum.
 - A new rule, or breaking one: change this guide first, with the owner's OK (DESIGN-RULES says the same).
 - A new component: build it from existing tokens and pieces, add it to `/design-system` in its

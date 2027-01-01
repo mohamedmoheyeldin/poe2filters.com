@@ -2,7 +2,7 @@
  * /console: the full workaround for PlayStation and Xbox players, until Grinding Gear Games approves
  * account sync: pick or make a filter here, copy it, link the console on pathofexile.com, paste the
  * filter into a new item filter there, pick it in game, and paste again to update. Each screen has
- * a drawing (design/console-steps.mjs), not a screenshot: pathofexile.com's pages may change.
+ * a drawing (design/console-steps.ts), not a screenshot: pathofexile.com's pages may change.
  */
 import type { ReactNode } from "react";
 import { LinkExternal01 } from "@untitledui/icons";

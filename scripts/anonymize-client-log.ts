@@ -4,25 +4,25 @@
 // addresses. Line shapes, order, times and line endings stay exactly as the game wrote them,
 // which is what the log tests need.
 //
-//   node scripts/anonymize-client-log.mjs <Client.txt> <out.txt> [--from <line>] [--to <line>]
+//   node scripts/anonymize-client-log.ts <Client.txt> <out.txt> [--from <line>] [--to <line>]
 //
 // Always read the result before committing it. docs: src-tauri/tests/fixtures/client-logs/README.md
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const [, , input, output, ...rest] = process.argv;
 if (!input || !output) {
-  console.error('Usage: node scripts/anonymize-client-log.mjs <Client.txt> <out.txt> [--from <line>] [--to <line>]');
+  console.error('Usage: node scripts/anonymize-client-log.ts <Client.txt> <out.txt> [--from <line>] [--to <line>]');
   process.exit(2);
 }
-const opt = (name) => { const i = rest.indexOf(name); return i >= 0 ? Number(rest[i + 1]) : undefined; };
+const opt = (name: string) => { const i = rest.indexOf(name); return i >= 0 ? Number(rest[i + 1]) : undefined; };
 const from = opt('--from') ?? 1;
 const to = opt('--to') ?? Infinity;
 
 const raw = readFileSync(input, 'latin1'); // byte for byte; the game writes UTF-8, names are replaced anyway
 const parts = raw.split(/(\r\n|\n)/); // keeps every line ending as it was
 
-const names = new Map();
-const alias = (kind, real) => {
+const names = new Map<string, string>();
+const alias = (kind: string, real: string) => {
   const key = `${kind}:${real}`;
   if (!names.has(key)) names.set(key, `${kind}${[...names.keys()].filter((k) => k.startsWith(`${kind}:`)).length + 1}`);
   return names.get(key);
@@ -32,7 +32,7 @@ let chat = 0;
 // Lines that only describe the player's computer: dropped whole.
 const HARDWARE = /Enumerated (adapter|device|output)|Found matching adapter|pipeline cache file|\[D3D1[12]\]|\[VULKAN\]|\[STREAMLINE\]|\[MEMORY\]|VRAM|XInput|DPI SCALE|\[Item Filter\]/;
 
-function scrub(line) {
+function scrub(line: string) {
   const m = line.match(/^(\S+ \S+ \d+ \w+ \[\w+ Client \d+\] )(.*)$/);
   if (!m) return line; // "***** LOG FILE OPENING *****" and anything else without the usual start
   let [, head, msg] = m;

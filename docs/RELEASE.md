@@ -32,9 +32,9 @@ Already done on `dev`:
 
 To release it, once the owner says go:
 
-1. Branch `feature/release-version-1-0` from `dev` and run `node scripts/release.mjs "Version 1.0" 1.0.0`. This
+1. Branch `feature/release-version-1-0` from `dev` and run `node scripts/release.ts "Version 1.0" 1.0.0`. This
    changes the name everywhere players see it: the app, the site's footer, /about, the editor and /changelog.
-2. Retake the pictures, which show the release name: `node design/app-screenshots.cjs` for the app, and
+2. Retake the pictures, which show the release name: `node design/app-screenshots.ts` for the app, and
    `docs/img/readme/site-home.webp` from a local copy of the site (1440 x 900).
 3. Pull request into `dev`, then `dev` into `main`, as in [the short path](#app-releases-the-short-path) below.
 4. Check that the GitHub release is named "PoE2 Filters Version 1.0", that /desktop offers it, and that an
@@ -59,7 +59,7 @@ An app release is one merge into `main`. No PC, no tag to push: the **Release on
 (`.github/workflows/release-on-main.yml`) does the rest.
 
 1. On a `feature/release-<name>` branch from `dev`, run
-   `node scripts/release.mjs "Version 1.1" 1.1.0`. It turns the changelog's Unreleased section into the
+   `node scripts/release.ts "Version 1.1" 1.1.0`. It turns the changelog's Unreleased section into the
    release and sets the name and build everywhere (`src-tauri/tauri.conf.json`, `Cargo.toml`,
    `Cargo.lock`, `main.rs`, the website's version, the files made from the changelog).
    A release with no app change uses `--site-only`: the build stays, so no app release happens.
@@ -101,7 +101,7 @@ download, plus the updater's own files (`latest.json`, the `.sig` files, `.app.t
 ### Hotfix on a patch day (about 30 minutes, most of it waiting for builds)
 
 1. Branch `hotfix/<what>` from `main`, fix, and cut the patch build with
-   `node scripts/release.mjs "<next name>" 1.1.1`. Pull request into `main`;
+   `node scripts/release.ts "<next name>" 1.1.1`. Pull request into `main`;
    **App tests** and **Cloud tests** must pass.
 2. Merge. **Release on main** tags `v1.1.1`, runs the updater self-test and publishes the
    release (about 35 minutes), then merges `main` back into `dev` by itself.
@@ -122,7 +122,7 @@ log line in the game is the exception when the reading code itself must change: 
 
 Never publish a public release to test the updater.
 
-**Automatic (Linux, every time):** the *Updater self-test* workflow, or `bash scripts/updater-selftest.sh`
+**Automatic (Linux, every time):** the *Updater self-test* workflow, or `node scripts/updater-selftest.ts`
 on a Linux machine. It builds an old and a new version with throwaway keys and a feed on
 127.0.0.1, then checks that the update installs, that settings and files are kept, and that an
 update signed with another key, changed after signing, or not signed at all is refused.
@@ -153,7 +153,7 @@ refuse every later update. If the private key is ever lost or leaked, see `SECRE
 
 - **2026-12-10, Beta V6 (app build 0.8.0), Adaptive Filtering.** The owner authorized this merge to
   `main` for this one task in his spec of 2026-12-10 05:41 UTC (Phase 7). Cut with
-  `node scripts/release.mjs "Beta V6" 0.8.0` on `release/adaptive-filtering` (from `dev`), merged
+  `node scripts/release.ts "Beta V6" 0.8.0` on `release/adaptive-filtering` (from `dev`), merged
   into `main` when every check passed, then synced back into `dev`. The app tag `v0.8.0` is pushed
   from the owner's PC after his OK. The rule for everything else stays: nothing goes to `main` without
   the owner's go-ahead.

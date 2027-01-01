@@ -10,7 +10,7 @@ Tests: `src-tauri/src/log_fixture_tests.rs`, which feed the lines to the Adaptiv
 
 | Path | What |
 |---|---|
-| `sessions/real-*.txt` | Parts of a real Client.txt (Steam, Windows, December 2026), made anonymous with `scripts/anonymize-client-log.mjs`. Line shapes, order, times and CRLF endings are exactly the game's. |
+| `sessions/real-*.txt` | Parts of a real Client.txt (Steam, Windows, December 2026), made anonymous with `scripts/anonymize-client-log.ts`. Line shapes, order, times and CRLF endings are exactly the game's. |
 | `sessions/modeled-*.txt` | Sessions written by hand from the real line shapes, for cases the real log doesn't have yet (ascendancies, a party, chat that copies system lines, switching characters, LF endings, long gaps, other languages, a class the app doesn't know). |
 | `sessions/<name>.expected.json` | The golden result for that session: what was counted, what the reader knows at the end, and each line where the decision changed (strictness 0 to 6, class, ascendancy, stage of the game, how sure the reader is about who plays). `"follow"` is an input: the character the player chose to follow ("" = whoever leveled up last). |
 | `lines/must-ignore.txt` | One line per row that must be read as nothing: noise, NPC talk, every chat channel copying a system line, and system-looking lines with senseless values. |
@@ -26,7 +26,7 @@ typed in chat is ever read as a level-up or an area.
 1. Play until the game writes the new line, then copy it out of `Client.txt`
    (`...\Path of Exile 2\logs\Client.txt`).
 2. Make it anonymous. For a whole session:
-   `node scripts/anonymize-client-log.mjs <Client.txt> src-tauri/tests/fixtures/client-logs/sessions/real-<what-happens>.txt --from <first line> --to <last line>`.
+   `node scripts/anonymize-client-log.ts <Client.txt> src-tauri/tests/fixtures/client-logs/sessions/real-<what-happens>.txt --from <first line> --to <last line>`.
    For one line, replace the names by hand (`Character1`, `Player1`, `Guild1`).
    **Read the result before committing**: no character, account or guild names, no chat text.
 3. Say what you expect. Write `sessions/real-<what-happens>.expected.json` by hand (copy a

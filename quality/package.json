@@ -10,7 +10,7 @@
     "test:e2e": "playwright test tests/e2e",
     "test:ui": "playwright test tests/e2e/ui.spec.ts",
     "test:api": "playwright test tests/e2e/api.spec.ts",
-    "lighthouse": "node lighthouse.mjs"
+    "lighthouse": "node lighthouse.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

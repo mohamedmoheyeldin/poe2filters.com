@@ -95,7 +95,7 @@ the alerts can never go quiet without you hearing about it. "On pace" and a Work
 2% show as yellow warnings without failing. It also runs once whenever the report's code changes on
 `dev` or `main`, and any time from Actions > Cloudflare usage > **Run workflow**.
 
-Run it on your PC: `$env:CF_ANALYTICS_TOKEN = Get-Clipboard; $env:CF_ACCOUNT_ID = "<id>"; node scripts/usage-report.mjs` inside `cloud/`.
+Run it on your PC: `$env:CF_ANALYTICS_TOKEN = Get-Clipboard; $env:CF_ACCOUNT_ID = "<id>"; node scripts/usage-report.ts` inside `cloud/`.
 
 ## If you get an alert
 

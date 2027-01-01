@@ -1,6 +1,6 @@
 /**
  * The editor's tab bar and "Active filter" card as plain HTML. The same strings are written into
- * public/editor.html when the site is built (scripts/build-editor.mjs) and drawn by main.ts on boot,
+ * public/editor.html when the site is built (scripts/build-editor.ts) and drawn by main.ts on boot,
  * so the page is already its final height on the first paint: drawing them with the script
  * pushed the whole editor down (the page's worst layout shift). No DOM here: it runs in Node too.
  */
