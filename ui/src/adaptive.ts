@@ -3,13 +3,13 @@
 // the app's engine. This file only shows it, collects the player's choices as a draft, previews
 // the draft, and applies it when the player confirms. Nothing is written before that.
 
-let ad = null; // the last view from the app
-let draft = null; // choices on screen that are not applied yet
-let draftDecision = null; // what the engine would do with the draft
-let adaptiveLooks = null; // [{ id, name, ... }] from poe2filters.com
+let ad: AdaptiveView | null = null; // the last view from the app
+let draft: AdaptiveSettings | null = null; // choices on screen that are not applied yet
+let draftDecision: Decision | null = null; // what the engine would do with the draft
+let adaptiveLooks: Look[] | null = null; // [{ id, name, ... }] from poe2filters.com
 // The two sound lists from poe2filters.com: sets of the game's built-in sounds, and extra packs that need .mp3 files.
-let adaptiveSounds = { game: [], extra: [] };
-let adTimer = 0;
+let adaptiveSounds: { game: SoundChoice[]; extra: SoundChoice[] } = { game: [], extra: [] };
+let adTimer: ReturnType<typeof setInterval> | 0 = 0;
 let previewRun = 0;
 let touchedIntensity = false;
 
@@ -17,16 +17,16 @@ const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
 const adSettings = () => draft || (ad ? ad.settings : null);
 function adaptiveOn() { const s = adSettings(); return !!s && s.on; }
 function adaptiveLook() { const s = adSettings(); return s ? s.look : ""; }
-const adSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const adCopy = (o) => JSON.parse(JSON.stringify(o));
+const adSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const adCopy = <T>(o: T): T => JSON.parse(JSON.stringify(o));
 
-function adMsg(text, cls = "") {
+function adMsg(text: string, cls = "") {
   $("ad-status").textContent = text;
   $("ad-status").className = `status ${cls}`;
 }
 
 /** Change the draft. The filter file is untouched until Apply. */
-function adEdit(change) {
+function adEdit(change: (s: AdaptiveSettings) => void) {
   if (!ad) return;
   if (!draft) draft = adCopy(ad.settings);
   change(draft);
@@ -47,7 +47,7 @@ async function adPreview() {
 }
 
 /** Save settings as they are (no draft): things that don't change the filter, and Off. */
-async function adSave(next, okText) {
+async function adSave(next: AdaptiveSettings, okText?: string) {
   try {
     ad = await invoke("adaptive_save", { settings: next });
     draft = null;
@@ -65,19 +65,19 @@ async function adSave(next, okText) {
 }
 
 /** A setting that takes effect right away (alert layers, the log's place). It also stays in the draft. */
-function adNow(change) {
-  const next = adCopy(ad.settings);
+function adNow(change: (s: AdaptiveSettings) => void) {
+  const next = adCopy(ad!.settings);
   change(next);
   const keep = draft ? adCopy(draft) : null;
   return adSave(next).then((ok) => {
-    if (ok && keep) { change(keep); draft = adSame(keep, ad.settings) ? null : keep; renderAdaptive(); void adPreview(); }
+    if (ok && keep) { change(keep); draft = adSame(keep, ad!.settings) ? null : keep; renderAdaptive(); void adPreview(); }
     return ok;
   });
 }
 
 /** Apply the draft: confirm how it works first, then the app writes the file. */
 async function adApply() {
-  const next = adCopy(draft || ad.settings);
+  const next = adCopy(draft || ad!.settings);
   if (next.on && !next.look) {
     adMsg("Choose a filter first: press Use on one in the list above.", "bad");
     $("site-section").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -105,8 +105,8 @@ async function adReset() {
 // ---------- the one action button at the bottom of the Filters page ----------
 
 /** What Adaptive Filtering has to apply (null while it is off). */
-let adBar = null;
-let actionKind = "pick";
+let adBar: { draft: boolean; needsFirst: boolean; look: string } | null = null;
+let actionKind: "pick" | "apply" | "install" | "none" = "pick";
 
 /** The button's words follow what there is to do: turn on, apply a change, install, or nothing. */
 function renderAction() {
@@ -170,7 +170,7 @@ function runAction() {
 }
 
 /** Use on a card in the list below. */
-function adaptiveUse(value, name) {
+function adaptiveUse(value: string) {
   adEdit((s) => { s.look = value; });
   adMsg(""); // "Choose a filter first" is answered now
   renderSite();
@@ -178,7 +178,7 @@ function adaptiveUse(value, name) {
 }
 
 /** A share link copied with Auto strictness: set Adaptive Filtering up for that filter, as a draft. */
-async function adaptiveFromLink(look, name, cls, pin) {
+async function adaptiveFromLink(look: string, cls: string, pin: number | null) {
   if (!ad) ad = await invoke("adaptive_view");
   adEdit((s) => {
     s.on = true;
@@ -192,8 +192,8 @@ async function adaptiveFromLink(look, name, cls, pin) {
 }
 
 /** Under "Test alert": what each layer that is switched on did, and what is blocked. */
-const ALERT_LAYERS = { corner: "Corner alert", sound: "Sound", tray: "Tray dot", notify: "System notification" };
-function showAlertResult(list) {
+const ALERT_LAYERS: Record<string, string> = { corner: "Corner alert", sound: "Sound", tray: "Tray dot", notify: "System notification" };
+function showAlertResult(list: AlertLayer[]) {
   const box = $("al-result");
   if (!list || !list.length) {
     box.replaceChildren(el("li", "bad", "Every layer is switched off, so there is nothing to show. Turn at least one on."));
@@ -205,11 +205,12 @@ function showAlertResult(list) {
 // ---------- "How Adaptive Filtering works" ----------
 
 /** Shows the popup. With `next`, it asks for confirmation and resolves true or false. */
-function showHow(next) {
+function showHow(next: AdaptiveSettings | null): Promise<boolean> {
   const dlg = $("how-dialog");
   const confirm = !!next;
-  $("how-path").textContent = ad.reload_path;
-  $("how-why").textContent = ad.why_no_reload;
+  const now = ad!;
+  $("how-path").textContent = now.reload_path;
+  $("how-why").textContent = now.why_no_reload;
   $("how-ok").hidden = !confirm;
   $("how-cancel").textContent = confirm ? "Not now" : "Close";
   $("how-hide-box").hidden = !confirm;
@@ -218,7 +219,7 @@ function showHow(next) {
   $("how-first").hidden = !ask;
   let exp = confirm ? next.experience : "";
   const paint = () => {
-    for (const b of document.querySelectorAll("#how-exp .seg-btn")) {
+    for (const b of document.querySelectorAll<HTMLButtonElement>("#how-exp .seg-btn")) {
       b.classList.toggle("on", b.dataset.exp === exp);
       b.setAttribute("aria-checked", b.dataset.exp === exp ? "true" : "false");
     }
@@ -226,17 +227,17 @@ function showHow(next) {
     $("how-ok").title = ask && !exp ? "Answer the question above first" : "";
     $("how-need").hidden = !(ask && !exp);
     $("how-exp-hint").textContent = !exp ? "" : exp === "new"
-      ? `Starts on ${ad.intensity_names[1]}: you see more while you learn what matters. Change it any time.`
-      : `Starts on ${ad.intensity_names[2]}. Change it any time.`;
+      ? `Starts on ${now.intensity_names[1]}: you see more while you learn what matters. Change it any time.`
+      : `Starts on ${now.intensity_names[2]}. Change it any time.`;
   };
-  for (const b of document.querySelectorAll("#how-exp .seg-btn")) b.onclick = () => { exp = b.dataset.exp; paint(); };
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#how-exp .seg-btn")) b.onclick = () => { exp = b.dataset.exp!; paint(); };
   paint();
-  const look = adLookName(confirm ? next.look : ad.settings.look);
+  const look = adLookName(confirm ? next.look : now.settings.look);
   $("how-file").textContent = confirm
     ? `After this, the app writes one filter file${look ? `, "${look} Auto"` : ""}. Pick it once in the game's filter list. From then on it's only Reload.`
     : "";
   return new Promise((resolve) => {
-    const done = (ok) => {
+    const done = (ok: boolean) => {
       $("how-ok").onclick = null;
       $("how-cancel").onclick = null;
       dlg.oncancel = null;
@@ -244,6 +245,7 @@ function showHow(next) {
       resolve(ok);
     };
     $("how-ok").onclick = () => {
+      if (!next) return;
       next.confirmed = true;
       next.hide_popup = $("how-hide").checked;
       if (ask) {
@@ -261,7 +263,7 @@ function showHow(next) {
 
 // ---------- drawing ----------
 
-function adLookName(value) {
+function adLookName(value: string) {
   if (!value) return "";
   const picked = (view && view.settings.site || []).find((c) => (c.code ? `code:${c.code}` : `filter:${c.id}`) === value);
   if (picked) return picked.name;
@@ -271,19 +273,20 @@ function adLookName(value) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function adDecision() {
-  if (draft) return draftDecision || ad.decision;
-  return (ad.status && ad.status.decision) || ad.decision;
+function adDecision(): Decision {
+  const now = ad!;
+  if (draft) return draftDecision || now.decision;
+  return (now.status && now.status.decision) || now.decision;
 }
 
 /**
  * The one Sounds list: the game's built-in sets first, then the custom .mp3 packs, each in its own group.
  * A value is "game:<id>" or "pack:<id>"; "" is the filter's own game sounds.
  */
-function soundOptions(select, s) {
-  const opt = (v, label) => { const o = el("option", null, label); o.value = v; return o; };
-  const group = (label, list) => { const g = document.createElement("optgroup"); g.label = label; g.append(...list); return g; };
-  const known = (list, id) => list.some((p) => p.id === id);
+function soundOptions(select: HTMLSelectElement, s: AdaptiveSettings) {
+  const opt = (v: string, label: string) => { const o = el("option", null, label); o.value = v; return o; };
+  const group = (label: string, list: HTMLOptionElement[]) => { const g = document.createElement("optgroup"); g.label = label; g.append(...list); return g; };
+  const known = (list: SoundChoice[], id: string) => list.some((p) => p.id === id);
   const game = [opt("", "The filter's own"), ...adaptiveSounds.game.map((p) => opt(`game:${p.id}`, p.name))];
   if (s.game_sounds && !known(adaptiveSounds.game, s.game_sounds)) game.push(opt(`game:${s.game_sounds}`, s.game_sounds));
   const packs = adaptiveSounds.extra.map((p) => opt(`pack:${p.id}`, p.name));
@@ -294,20 +297,23 @@ function soundOptions(select, s) {
 }
 
 /** The list's value for the settings: a custom pack wins, since it is what the player hears. */
-function soundValue(s) {
+function soundValue(s: AdaptiveSettings) {
   if (s.sound_pack) return `pack:${s.sound_pack}`;
   return s.game_sounds ? `game:${s.game_sounds}` : "";
 }
 
 /** What one pick in the Sounds list sets: one of the two, never both. */
-function soundChoice(value) {
+function soundChoice(value: string) {
   if (value.startsWith("pack:")) return { game_sounds: "", sound_pack: value.slice(5) };
   return { game_sounds: value.startsWith("game:") ? value.slice(5) : "", sound_pack: "" };
 }
 
+/** What the list below last showed, so it is drawn again only when something it uses changed. */
+let listSig = "";
+
 function renderAdaptive() {
   if (!ad) return;
-  const s = adSettings();
+  const s = draft || ad.settings;
   const t = s.tuning;
   const d = adDecision();
   const names = ad.intensity_names;
@@ -324,7 +330,7 @@ function renderAdaptive() {
       if (s.on === o.on) return;
       if (!o.on) {
         // Off is immediate and clean: the log is no longer read and the file it wrote is removed.
-        void adSave({ ...adCopy(ad.settings), on: false }, "Off. The game's log isn't read, and the filter file this wrote was removed. Your other filters weren't touched.").then(() => renderSite());
+        void adSave({ ...adCopy(ad!.settings), on: false }, "Off. The game's log isn't read, and the filter file this wrote was removed. Your other filters weren't touched.").then(() => renderSite());
       } else {
         adEdit((x) => { x.on = true; });
         renderSite();
@@ -339,7 +345,7 @@ function renderAdaptive() {
   if (!s.on) { adBar = null; $("ad-howto").textContent = ""; renderAction(); }
   // The list below is this panel's filter picker while it is on.
   const sig = `${s.on}|${s.look}|${(adaptiveLooks || []).length}`;
-  if (sig !== renderAdaptive.sig) { renderAdaptive.sig = sig; renderSite(); }
+  if (sig !== listSig) { listSig = sig; renderSite(); }
   if (!s.on) { adReloadNote(); return; }
 
   $("ad-look-name").textContent = adLookName(s.look) || "Choose one below";
@@ -349,7 +355,7 @@ function renderAdaptive() {
   $("ad-statusline").textContent = d.status || "";
 
   // Auto / Custom.
-  for (const b of document.querySelectorAll("#ad-mode .seg-btn")) {
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#ad-mode .seg-btn")) {
     const on = b.dataset.mode === t.mode;
     b.classList.toggle("on", on);
     b.setAttribute("aria-checked", on ? "true" : "false");
@@ -357,21 +363,21 @@ function renderAdaptive() {
   $("ad-auto").hidden = t.mode !== "auto";
   $("ad-custom").hidden = t.mode !== "custom";
   $("ad-class-choice-box").hidden = t.mode !== "custom";
-  $("ad-intensity").value = t.intensity;
+  $("ad-intensity").value = String(t.intensity);
   $("ad-intensity").setAttribute("aria-valuetext", names[t.intensity]);
   $("ad-intensity-name").textContent = names[t.intensity];
   $("ad-intensity-ticks").replaceChildren(...names.map((n, i) => el("span", i === t.intensity ? "on" : "", n)));
   $("ad-level-on").checked = t.level_on;
-  $("ad-level-step").value = t.level_step;
+  $("ad-level-step").value = String(t.level_step);
   $("ad-level-step").disabled = !t.level_on;
   $("ad-level-name").textContent = t.level_on ? names[t.level_step] : "Off";
   $("ad-class-on").checked = t.class_on;
-  $("ad-class-step").value = t.class_step;
+  $("ad-class-step").value = String(t.class_step);
   $("ad-class-step").disabled = !t.class_on;
   $("ad-class-name").textContent = t.class_on ? names[t.class_step] : "Off";
   $("ad-valuables").checked = t.valuables;
-  options($("ad-class-choice"), [["auto", "From the game (Auto)"], ...ad.classes.map((c) => [c, `Always ${c}`])], t.class_choice || "auto");
-  options($("ad-pin"), [["", "Not pinned: follows your progress"], ...ad.strictness_names.map((n, i) => [i, `Always ${ROMAN[i] || ""} ${n}`])], t.pin === null || t.pin === undefined ? "" : t.pin);
+  options($("ad-class-choice"), [["auto", "From the game (Auto)"], ...ad.classes.map((c): [string, string] => [c, `Always ${c}`])], t.class_choice || "auto");
+  options($("ad-pin"), [["", "Not pinned: follows your progress"], ...ad.strictness_names.map((n, i): [number, string] => [i, `Always ${ROMAN[i] || ""} ${n}`])], t.pin === null || t.pin === undefined ? "" : t.pin);
   $("ad-hold").value = t.hold_until_town ? "1" : "0";
   // Sounds: ONE choice, in two groups. The game's own sounds are the default; a custom pack is a
   // choice, because it puts .mp3 files in the game folder (PC only).
@@ -440,8 +446,8 @@ function renderAdaptive() {
   $("al-tray-on").checked = a.tray_on;
   $("al-notify-on").checked = a.notify_on;
   $("al-corner").value = a.corner;
-  if (document.activeElement !== $("al-seconds")) $("al-seconds").value = a.seconds;
-  $("al-volume").value = a.volume;
+  if (document.activeElement !== $("al-seconds")) $("al-seconds").value = String(a.seconds);
+  $("al-volume").value = String(a.volume);
   $("al-volume").disabled = !a.sound_on;
   $("al-volume-name").textContent = a.sound_on ? `${a.volume}%` : "Off";
 
@@ -471,9 +477,9 @@ function renderAdaptive() {
 /** The same message as the alert, in the window, until the player says it's done. */
 function adReloadNote() {
   const st = ad && ad.settings.on && ad.settings.confirmed ? ad.status : null;
-  const show = !!st && !!st.reload_at;
+  const show = !!st?.reload_at;
   $("reload-note").hidden = !show;
-  if (show) $("reload-note-text").textContent = `Your filter was updated${st.file ? ` ("${st.file.replace(/\.filter$/, "")}")` : ""}. In game: ${ad.reload_path}.`;
+  if (ad && show) $("reload-note-text").textContent = `Your filter was updated${st?.file ? ` ("${st.file.replace(/\.filter$/, "")}")` : ""}. In game: ${ad.reload_path}.`;
 }
 
 async function adLookup() {
@@ -482,7 +488,8 @@ async function adLookup() {
   const defs = $("ad-q-def").value;
   try {
     const v = await invoke("adaptive_would_show", { settings: s, query: { class: $("ad-q-class").value, rarity: $("ad-q-rarity").value, defenses: defs ? defs.split(",") : [] } });
-    const word = { untouched: "Shows as your look decides.", dimmed: "Dimmed.", hidden: "Hidden." }[v.result] || "";
+    const words: Record<string, string> = { untouched: "Shows as your look decides.", dimmed: "Dimmed.", hidden: "Hidden." };
+    const word = words[v.result] || "";
     $("ad-verdict").textContent = `${word} ${v.why}`;
     $("ad-verdict").className = `ad-verdict ${v.result}`;
   } catch { $("ad-verdict").textContent = ""; }
@@ -549,26 +556,26 @@ async function setupAdaptive() {
   adPoll();
   invoke("adaptive_looks").then((v) => { adaptiveLooks = v.looks || []; adaptiveSounds = { game: v.gameSounds || [], extra: v.soundPacks || [] }; renderAdaptive(); }).catch(() => {});
 
-  for (const b of document.querySelectorAll("#ad-mode .seg-btn")) {
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#ad-mode .seg-btn")) {
     b.addEventListener("click", () => adEdit((s) => {
       if (s.tuning.mode === b.dataset.mode) return;
-      s.tuning.mode = b.dataset.mode;
+      s.tuning.mode = b.dataset.mode as Tuning["mode"];
       // Custom starts where Auto was, so switching changes nothing by itself.
       if (b.dataset.mode === "custom") { s.tuning.level_step = s.tuning.intensity; s.tuning.class_step = s.tuning.intensity; }
     }));
   }
-  const num = (e) => Number(e.target.value);
-  $("ad-intensity").addEventListener("input", (e) => { touchedIntensity = true; adEdit((s) => { s.tuning.intensity = num(e); }); });
-  $("ad-level-on").addEventListener("change", (e) => adEdit((s) => { s.tuning.level_on = e.target.checked; }));
-  $("ad-level-step").addEventListener("input", (e) => adEdit((s) => { s.tuning.level_step = num(e); }));
-  $("ad-class-on").addEventListener("change", (e) => adEdit((s) => { s.tuning.class_on = e.target.checked; }));
-  $("ad-class-step").addEventListener("input", (e) => adEdit((s) => { s.tuning.class_step = num(e); }));
-  $("ad-valuables").addEventListener("change", (e) => adEdit((s) => { s.tuning.valuables = e.target.checked; }));
-  $("ad-class-choice").addEventListener("change", (e) => adEdit((s) => { s.tuning.class_choice = e.target.value; }));
-  $("ad-pin").addEventListener("change", (e) => adEdit((s) => { s.tuning.pin = e.target.value === "" ? null : Number(e.target.value); }));
-  $("ad-hold").addEventListener("change", (e) => adEdit((s) => { s.tuning.hold_until_town = e.target.value === "1"; }));
-  $("ad-sounds").addEventListener("change", (e) => adEdit((s) => { Object.assign(s, soundChoice(e.target.value)); }));
-  $("ad-text-size").addEventListener("change", (e) => adEdit((s) => { s.text_size = e.target.value; }));
+  const num = (x: HTMLInputElement) => Number(x.value);
+  $("ad-intensity").addEventListener("input", () => { touchedIntensity = true; adEdit((s) => { s.tuning.intensity = num($("ad-intensity")); }); });
+  $("ad-level-on").addEventListener("change", () => adEdit((s) => { s.tuning.level_on = $("ad-level-on").checked; }));
+  $("ad-level-step").addEventListener("input", () => adEdit((s) => { s.tuning.level_step = num($("ad-level-step")); }));
+  $("ad-class-on").addEventListener("change", () => adEdit((s) => { s.tuning.class_on = $("ad-class-on").checked; }));
+  $("ad-class-step").addEventListener("input", () => adEdit((s) => { s.tuning.class_step = num($("ad-class-step")); }));
+  $("ad-valuables").addEventListener("change", () => adEdit((s) => { s.tuning.valuables = $("ad-valuables").checked; }));
+  $("ad-class-choice").addEventListener("change", () => adEdit((s) => { s.tuning.class_choice = $("ad-class-choice").value; }));
+  $("ad-pin").addEventListener("change", () => adEdit((s) => { s.tuning.pin = $("ad-pin").value === "" ? null : Number($("ad-pin").value); }));
+  $("ad-hold").addEventListener("change", () => adEdit((s) => { s.tuning.hold_until_town = $("ad-hold").value === "1"; }));
+  $("ad-sounds").addEventListener("change", () => adEdit((s) => { Object.assign(s, soundChoice($("ad-sounds").value)); }));
+  $("ad-text-size").addEventListener("change", () => adEdit((s) => { s.text_size = $("ad-text-size").value; }));
   $("ad-back-auto").addEventListener("click", () => adEdit((s) => {
     // One click back to the recommended setup: Auto, everything on, nothing forced.
     const keep = s.tuning;
@@ -583,7 +590,8 @@ async function setupAdaptive() {
   for (const id of ["ad-q-class", "ad-q-rarity", "ad-q-def"]) $(id).addEventListener("change", adLookup);
 
   // Reload Alert: its settings don't change the filter, so they take effect right away.
-  const al = (id, key, read) => $(id).addEventListener("change", (e) => adNow((s) => { s.alert[key] = read(e.target); }));
+  const al = <K extends keyof AlertSettings, I extends "al-corner" | InputId>(id: I, key: K, read: (x: ElementIds[I]) => AlertSettings[K]) =>
+    $(id).addEventListener("change", () => adNow((s) => { s.alert[key] = read($(id)); }));
   al("al-corner-on", "corner_on", (x) => x.checked);
   al("al-sound-on", "sound_on", (x) => x.checked);
   al("al-tray-on", "tray_on", (x) => x.checked);
@@ -597,7 +605,7 @@ async function setupAdaptive() {
     button.disabled = true;
     box.replaceChildren(el("li", "", "Testing…"));
     try {
-      showAlertResult(await invoke("adaptive_test_alert", { alert: adSettings().alert }));
+      showAlertResult(await invoke("adaptive_test_alert", { alert: adSettings()!.alert }));
     } catch (e) {
       box.replaceChildren(el("li", "bad", String(e)));
     }

@@ -43,7 +43,7 @@ See [Release Process](Release-Process).
 | Check | Command |
 |---|---|
 | Cloud tests | `cd cloud && npm test && npm run typecheck` |
-| App tests | `cd src-tauri && cargo test` |
+| App tests | `node scripts/build-app-ui.ts`, then `cd src-tauri && cargo test` |
 | Spelling | `node scripts/us-english.ts` |
 | Changelog | `node scripts/changelog.ts check` |
 | Playwright and site quality | [quality/README.md](https://github.com/mohamedmoheyeldin/poe2filters.com/blob/dev/quality/README.md) |

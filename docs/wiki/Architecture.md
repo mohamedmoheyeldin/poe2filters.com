@@ -37,7 +37,7 @@ flowchart LR
 | `cloud/src/editor/` | The filter editor, built into `cloud/public/editor.js` | TypeScript |
 | `web/` | The website's pages and the six languages in `web/src/i18n/` | React, Vite, Tailwind |
 | `src-tauri/` | The desktop app's backend: folder detection, updates, tray, self-update | Rust, Tauri 2 |
-| `ui/` | The desktop app's screens | Plain HTML, CSS and JS, no bundler |
+| `ui/` | The desktop app's screens | HTML, CSS and TypeScript (`ui/src/`), built by `scripts/build-app-ui.ts`, no bundler |
 | `design/` | Design tokens shared by the site and the app | |
 | `quality/` | Accessibility, keyboard, end-to-end and Lighthouse checks. [quality/README.md](https://github.com/mohamedmoheyeldin/poe2filters.com/blob/dev/quality/README.md) | Playwright |
 | `scripts/` | Changelog, release, version and spelling tools | TypeScript, run by Node.js as it is |

@@ -94,7 +94,7 @@
       "name": "area: adaptive filtering",
       "color": "1d76db",
       "description": "Adaptive Filtering: filters that follow your character",
-      "paths": ["src-tauri/adaptive/**", "data/adaptive/**", "ui/adaptive.js", "docs/adaptive-filtering/**", "docs/ADAPTIVE-FILTERING.md"]
+      "paths": ["src-tauri/adaptive/**", "data/adaptive/**", "ui/src/adaptive.ts", "docs/adaptive-filtering/**", "docs/ADAPTIVE-FILTERING.md"]
     },
     {
       "name": "area: translations",

@@ -1,6 +1,6 @@
 /**
  * Renders the desktop app's screenshots for /desktop (cloud/public/img/app/*.webp) from the real
- * ui/ files, with the Tauri backend mocked by sample data. Run: node design/app-screenshots.ts
+ * window (ui/dist), with the Tauri backend mocked by sample data. Run: node scripts/build-app-ui.ts && node design/app-screenshots.ts
  * The release name in the pictures is the app's own (RELEASE_NAME in src-tauri/src/main.rs), so run it
  * after scripts/release.ts when a release changes what the pictures show.
  * (needs Playwright; its Chromium also turns the PNGs into webp, 1600 and 800 pixels wide).
@@ -67,7 +67,7 @@ void (async () => {
     (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: async (c: string, a: { source?: string }) => { if (c === "site_browse") return { items: site.items.filter((f) => f.source === a.source), more: a.source === "poe2filters" }; if (c in res) return res[c]; throw new Error("x"); } }, event: { listen: async () => () => {} }, window: { getCurrentWindow: () => ({ minimize(){}, toggleMaximize(){}, close(){}, startDragging(){}, onResized: async()=>()=>{}, isMaximized: async()=>false }) } };
   }, [view, site, adaptive]);
   p.on('pageerror', (e: Error) => console.log('ERR', e.message));
-  await p.goto('file://' + path.join(import.meta.dirname, '..', 'ui', 'index.html'));
+  await p.goto('file://' + path.join(import.meta.dirname, '..', 'ui', 'dist', 'index.html'));
   await p.waitForTimeout(800);
   // No version numbers or moving embers in the pictures.
   await p.addStyleTag({ content: '#footer { visibility: hidden; } .embers { display: none; }' });

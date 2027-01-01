@@ -10,7 +10,7 @@ Setup for a first contribution is in [CONTRIBUTING.md](../CONTRIBUTING.md#run-it
 | `cloud/` | The website's server, API and background jobs (Cloudflare Worker, TypeScript, D1, R2). [cloud/README.md](../cloud/README.md) |
 | `web/` | The website's pages (React, Vite, Tailwind) |
 | `cloud/src/editor/` | The filter editor (built into `cloud/public/editor.js`) |
-| `src-tauri/`, `ui/` | The desktop app (Rust, Tauri 2; plain HTML/CSS/JS UI) |
+| `src-tauri/`, `ui/` | The desktop app (Rust, Tauri 2; HTML, CSS and TypeScript window) |
 | `design/` | Design tokens shared by the site and the app |
 | `docs/` | Plans, decisions, setup, secrets and [how releases work](RELEASE.md) |
 
@@ -31,12 +31,15 @@ npm run dev                               # local site (see CONTRIBUTING.md for 
 
 ```sh
 npm ci
-npm run dev        # run with live UI
+npm run dev        # run the app
 npm run build      # installers in src-tauri/target/release/bundle
+node scripts/build-app-ui.ts   # once before plain cargo commands: builds the window into ui/dist
 cd src-tauri && cargo test --release -- --include-ignored   # tests, incl. a real install
 ```
 
-The UI is plain HTML/CSS/JS in `ui/` (no bundler). The update logic is in `src-tauri/src/filters.rs`,
+The window is HTML and CSS in `ui/` and TypeScript in `ui/src/`. `node scripts/build-app-ui.ts` copies the
+pages and drops the types into `ui/dist/` (no bundler, nothing to install), and that folder goes into the
+app. While `npm run dev` is open, run it again after a change and the window reloads. The update logic is in `src-tauri/src/filters.rs`,
 the per-system folder detection is in `src-tauri/src/paths.rs`, and the cloud sync client is in
 `src-tauri/src/cloud.rs`.
 

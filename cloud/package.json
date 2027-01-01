@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit && tsc -p src/editor --noEmit && tsc -p src/browser && tsc -p scripts && tsc -p ../scripts",
+    "typecheck": "tsc --noEmit && tsc -p src/editor --noEmit && tsc -p src/browser && tsc -p scripts && tsc -p ../scripts && tsc -p ../ui/src",
     "types": "wrangler types",
     "tester-code": "node scripts/tester-code.ts",
     "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",

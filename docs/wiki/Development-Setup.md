@@ -38,7 +38,7 @@ GGG_DEMO=on
 
 ```sh
 npm ci
-npm run dev        # opens the app with live reload
+npm run dev        # opens the app; after a change in ui/, run node scripts/build-app-ui.ts and it reloads
 npm run build      # installers in src-tauri/target/release/bundle
 ```
 
@@ -50,7 +50,7 @@ To point the app at your local site, set `POE2FU_CLOUD_ORIGIN=http://localhost:8
 |---|---|
 | Worker tests (in the Workers runtime) | `cd cloud && npm test` |
 | Worker type check | `cd cloud && npm run typecheck` |
-| App tests | `cd src-tauri && cargo test` |
+| App tests | `node scripts/build-app-ui.ts`, then `cd src-tauri && cargo test` |
 | US English check | `node scripts/us-english.ts` (`--fix` rewrites British spellings) |
 | Changelog format | `node scripts/changelog.ts check` |
 | Accessibility, keyboard and end-to-end | See [quality/README.md](https://github.com/mohamedmoheyeldin/poe2filters.com/blob/dev/quality/README.md) |

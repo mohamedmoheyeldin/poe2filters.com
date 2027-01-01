@@ -1,7 +1,7 @@
 const { invoke } = window.__TAURI__.core;
-const $ = (id) => document.getElementById(id);
+const $ = ((id: string) => document.getElementById(id)) as ById;
 
-const SCHEDULES = [
+const SCHEDULES: { key: Schedule; name: string; desc: string }[] = [
   { key: "manual", name: "Only when I click", desc: "Nothing runs in the background" },
   { key: "login",  name: "At login",          desc: "Once each time you sign in" },
   { key: "hours3", name: "Every 3 hours",     desc: "Best during a new league" },
@@ -9,18 +9,18 @@ const SCHEDULES = [
   { key: "weekly", name: "Weekly",            desc: "Fewest checks" },
 ];
 
-let view = null;
-const ago = (sec) => {
+let view: View | null = null;
+const ago = (sec: number) => {
   const d = Math.max(0, Math.floor((Date.now() / 1000 - sec) / 86400));
   return d === 0 ? "today" : d === 1 ? "yesterday" : d < 45 ? `${d} days ago` : new Date(sec * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 };
-const sel = { folder: null, schedule: "daily", notify: true, keep_edits: false, keep_running: true, start_at_login: true, site: [] };
+const sel: AppSettings = { folder: null, schedule: "daily", notify: true, keep_edits: false, keep_running: true, start_at_login: true, site: [] };
 
-function titleCase(s) {
+function titleCase(s: string) {
   return s.toLowerCase().replace(/(^|[-\s])\w/g, (m) => m.toUpperCase()).replaceAll("-", " ");
 }
 
-function tile(cls, on, onClick, children) {
+function tile(cls: string, on: boolean, onClick: () => void, children: Node[]) {
   const b = document.createElement("button");
   b.className = `tile ${cls}${on ? " on" : ""}`;
   b.setAttribute("aria-pressed", on ? "true" : "false");
@@ -29,7 +29,7 @@ function tile(cls, on, onClick, children) {
   return b;
 }
 
-function el(tag, cls, text) {
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string | null, text?: string | null) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text != null) e.textContent = text;
@@ -37,6 +37,7 @@ function el(tag, cls, text) {
 }
 
 function render() {
+  if (!view) return;
   renderSite();
 
   // folder
@@ -80,7 +81,7 @@ function render() {
 }
 
 /** The settings as picked on screen right now (what Save sends). */
-function currentSettings() {
+function currentSettings(): PickedSettings {
   return {
     folder: sel.folder,
     schedule: sel.schedule,
@@ -97,7 +98,7 @@ let planAsk = 0;
 let planEmpty = true;
 let planNone = true;
 // The names of the filters the install button writes, so the bar at the bottom can say which they are.
-let planNames = [];
+let planNames: string[] = [];
 /** While Adaptive Filtering is on and nothing else is picked, the Install button has no job: say so and hide it. */
 function showInstallBox() {
   const idle = syncOn() && planEmpty;
@@ -109,7 +110,7 @@ function showInstallBox() {
 }
 async function renderPlan() {
   const ask = ++planAsk;
-  let plan;
+  let plan: Plan;
   try {
     plan = await invoke("install_plan", { settings: currentSettings() });
   } catch {
@@ -152,7 +153,7 @@ async function renderPlan() {
   $("plan-remove-box").hidden = plan.remove.length === 0;
   $("plan-remove-title").textContent = `Save also removes ${plan.remove.length} filter${plan.remove.length === 1 ? "" : "s"} that ${plan.remove.length === 1 ? "is" : "are"} no longer picked or offered`;
   $("plan-remove").replaceChildren(...plan.remove.map((r) => el("li", null, r)));
-  const plural = (k) => `${k} Filter${k === 1 ? "" : "s"}`;
+  const plural = (k: number) => `${k} Filter${k === 1 ? "" : "s"}`;
   const btn = $("install");
   btn.disabled = n === 0 && plan.remove.length === 0;
   btn.title = btn.disabled ? "Pick a filter above first" : "";
@@ -166,7 +167,7 @@ async function renderPlan() {
 }
 
 let statusFresh = false; // set once a Save ran in this window
-function setStatus(text, cls = "") {
+function setStatus(text: string, cls = "") {
   for (const id of ["status", "settings-status", "action-status"]) {
     const s = $(id);
     // The bar at the bottom only repeats what an action just did, not the resting "last updated" line.
@@ -176,13 +177,13 @@ function setStatus(text, cls = "") {
   }
 }
 
-function busy(on) {
+function busy(on: boolean) {
   document.body.classList.toggle("busy", on);
-  for (const b of document.querySelectorAll("button:not(.nav-btn):not(.tb-btn)")) b.disabled = on;
+  for (const b of document.querySelectorAll<HTMLButtonElement>("button:not(.nav-btn):not(.tb-btn)")) b.disabled = on;
   if (!on) { void renderPlan(); renderAction(); }
 }
 
-function adopt(v) {
+function adopt(v: View) {
   view = v;
   const s = v.settings;
   sel.folder = s.folder || null;
@@ -222,38 +223,38 @@ function renderStartAtLogin() {
  * A Settings switch that is applied right away: run `command`, then show under it what was saved,
  * or the error. Returns whether it worked.
  */
-async function saveSwitch(e, command, statusId, saved) {
-  const on = e.target.checked;
+async function saveSwitch(box: HTMLInputElement, command: "set_keep_running" | "set_start_at_login", statusId: string, saved: (on: boolean) => string) {
+  const on = box.checked;
   const st = $(statusId);
-  e.target.disabled = true;
+  box.disabled = true;
   try {
     await invoke(command, { on });
     st.textContent = saved(on);
     st.className = "status ok";
     return true;
   } catch (err) {
-    e.target.checked = !on;
+    box.checked = !on;
     st.textContent = String(err);
     st.className = "status bad";
     return false;
   } finally {
-    e.target.disabled = false;
+    box.disabled = false;
   }
 }
 
 /** The start-at-login entry is added or removed. */
-async function setStartAtLogin(e) {
-  const on = e.target.checked;
-  const ok = await saveSwitch(e, "set_start_at_login", "start-at-login-status", (v) =>
+async function setStartAtLogin() {
+  const on = $("start-at-login").checked;
+  const ok = await saveSwitch($("start-at-login"), "set_start_at_login", "start-at-login-status", (v) =>
     v ? "Saved. The app will start with your computer." : "Saved. The app will no longer start with your computer.");
   if (ok) sel.start_at_login = on;
   renderStartAtLogin();
 }
 
 /** The tray icon and the start-at-login entry follow the choice. */
-async function setKeepRunning(e) {
-  const on = e.target.checked;
-  const ok = await saveSwitch(e, "set_keep_running", "keep-running-status", (v) =>
+async function setKeepRunning() {
+  const on = $("keep-running").checked;
+  const ok = await saveSwitch($("keep-running"), "set_keep_running", "keep-running-status", (v) =>
     v ? "Saved. The app will stay in the background when you close it." : "Saved. Closing the window now quits the app and stops everything it runs.");
   if (!ok) return;
   sel.keep_running = on;
@@ -279,7 +280,7 @@ async function install() {
     for (const l of lines) $("log").append(el("li", null, l));
     // The game only reads a filter file when it's picked or reloaded: say how, with the exact chat command.
     if (r.updated.length) {
-      const name = String(r.updated[0]).split(/[\\/]/).pop().replace(/\.filter$/i, "");
+      const name = String(r.updated[0]).split(/[\\/]/).pop()!.replace(/\.filter$/i, "");
       $("log").append(el("li", null, `In the game, type /itemfilter ${name} in chat (or press reload in Options › Game › Item Filter) to load it now.`));
     }
     const summary = r.updated.length || r.removed.length
@@ -302,8 +303,8 @@ async function init() {
   void setupInstallLinks();
 
   $("install").addEventListener("click", () => install().catch(() => {}));
-  $("notify").addEventListener("change", (e) => { sel.notify = e.target.checked; });
-  $("keep-edits").addEventListener("change", (e) => { sel.keep_edits = e.target.checked; });
+  $("notify").addEventListener("change", () => { sel.notify = $("notify").checked; });
+  $("keep-edits").addEventListener("change", () => { sel.keep_edits = $("keep-edits").checked; });
   $("keep-running").addEventListener("change", setKeepRunning);
   $("start-at-login").addEventListener("change", setStartAtLogin);
   $("remove-all").addEventListener("click", removeEverything);
@@ -356,12 +357,12 @@ async function removeEverything() {
 // version straight away (a few seconds, then it opens again); later while it's open, a bar offers
 // it so nothing restarts under your hands. Where the app can't replace itself (a .deb or .rpm
 // install), the bar points to the download page instead.
-let appUpdate = null;
+let appUpdate: AppUpdate | null = null;
 // Players only ever see the release name (view.release, "Version 1.0"), never the build number the
 // updater compares. The name is set in src-tauri/src/main.rs (RELEASE_NAME).
 const LAST_APP_CHECK = "poe2f.app.lastCheck";
 
-function aboutStatus(text, cls = "") {
+function aboutStatus(text: string, cls = "") {
   $("about-status").textContent = text;
   $("about-status").className = `status ${cls}`;
 }
@@ -403,7 +404,7 @@ async function findAppUpdate() {
   return appUpdate;
 }
 
-async function checkAppUpdate(atStart = false) {
+async function checkAppUpdate(atStart = false): Promise<void> {
   try {
     const u = await findAppUpdate();
     if (!u) return;
@@ -420,14 +421,14 @@ async function checkAppUpdate(atStart = false) {
 }
 
 /** "Check for updates" in About this app: always says what happened. */
-async function checkNow() {
+async function checkNow(): Promise<void> {
   const b = $("about-check");
   b.disabled = true;
   aboutStatus("Checking for a new version…");
   try {
     const u = await findAppUpdate();
     if (!u) {
-      aboutStatus(`You have the newest version (${view.release}).`, "ok");
+      aboutStatus(`You have the newest version (${view!.release}).`, "ok");
     } else if (!u.can_install) {
       aboutStatus(`A new version is out. This copy was installed with a .deb or .rpm, so get the new one from poe2filters.com/desktop.`, "");
       $("appupdate").hidden = false;
@@ -468,16 +469,16 @@ async function installAppUpdate() {
 }
 
 // ---------- pages: Filters, Settings, About & updates ----------
-function showPage(name) {
-  for (const e of document.querySelectorAll("[data-page]")) e.classList.toggle("off", e.dataset.page !== name);
-  for (const b of document.querySelectorAll(".nav-btn")) {
+function showPage(name: string) {
+  for (const e of document.querySelectorAll<HTMLElement>("[data-page]")) e.classList.toggle("off", e.dataset.page !== name);
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".nav-btn")) {
     const on = b.dataset.go === name;
     b.classList.toggle("on", on);
     if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   }
   $("scroll").scrollTop = 0;
 }
-for (const b of document.querySelectorAll(".nav-btn")) b.addEventListener("click", () => showPage(b.dataset.go));
+for (const b of document.querySelectorAll<HTMLButtonElement>(".nav-btn")) b.addEventListener("click", () => showPage(b.dataset.go!));
 showPage("filters");
 
 function setupAbout() {
@@ -499,37 +500,37 @@ function setupBetaUnlock() {
   $("beta-website").addEventListener("click", () => invoke("cloud_open_website").catch(() => {}));
 }
 
-let cloud = null; // last CloudView from Rust
-let cloudChosen = new Map(); // filter_key -> name on the account (unsaved edits included)
+let cloud: CloudView | null = null; // last CloudView from Rust
+let cloudChosen = new Map<string, string>(); // filter_key -> name on the account (unsaved edits included)
 
 // Strictness, 0 (shows the most) to 6 (shows the least), as the site names them (2026-12-10).
 const LEVEL_NAMES = ["Bonfire", "Brazier", "Lantern", "Torch", "Candle", "Ember", "Spark"];
 const LEVEL_LABELS = LEVEL_NAMES.map((n, i) => `${["I", "II", "III", "IV", "V", "VI", "VII"][i]} ${n}`);
 const LEVEL_IDS = ["soft", "regular", "semi-strict", "strict", "very-strict", "uber-strict", "uber-plus-strict"];
 // "3-STRICT" (catalog key), "strict" (id) -> "IV Torch".
-const LEVEL_LABEL = (x) => { const m = /^(\d+)-/.exec(String(x)); const i = m ? Number(m[1]) : LEVEL_IDS.indexOf(String(x).toLowerCase()); return LEVEL_LABELS[i] || NICE(String(x)); };
-const NICE = (x) => x.toLowerCase().replace(/(^|[-\s])\w/g, (m) => m.toUpperCase()).replaceAll("-", " ");
+const LEVEL_LABEL = (x: string) => { const m = /^(\d+)-/.exec(String(x)); const i = m ? Number(m[1]) : LEVEL_IDS.indexOf(String(x).toLowerCase()); return LEVEL_LABELS[i] || NICE(String(x)); };
+const NICE = (x: string) => x.toLowerCase().replace(/(^|[-\s])\w/g, (m) => m.toUpperCase()).replaceAll("-", " ");
 
-function cloudMsg(text, cls = "") {
+function cloudMsg(text: string, cls = "") {
   $("cloud-status").textContent = text;
   $("cloud-status").className = `status ${cls}`;
 }
 
-function adoptCloud(v) {
+function adoptCloud(v: CloudView) {
   cloud = v;
   const sel = (v.selections && v.selections.selections) || [];
   cloudChosen = new Map(sel.map((x) => [x.filter_key, x.display_name]));
 }
 
 function renderCloud() {
-  const v = cloud;
+  const v = cloud!;
   $("cloud-panel").hidden = !v.available;
   $("beta-unlock").hidden = !!v.beta;
   $("cloud-signed-out").hidden = !v.beta || v.connected;
   $("cloud-signed-in").hidden = !v.beta || !v.connected;
   if (!v.beta || !v.connected) return;
 
-  const me = v.me || {};
+  const me: NonNullable<CloudView["me"]> = v.me || {};
   $("cloud-name").textContent = me.account_name || "Connected";
   $("cloud-expiry").textContent = me.signin_expires_at
     ? `sign-in valid until ${new Date(me.signin_expires_at * 1000).toLocaleDateString()}`
@@ -551,10 +552,10 @@ function renderCloud() {
   $("cloud-cap").textContent = `(${cloudChosen.size} of ${cap})`;
   const grid = $("cloud-grid");
   grid.replaceChildren();
-  const levels = new Map();
+  const levels = new Map<string, CloudFilter[]>();
   for (const f of filters) {
     if (!levels.has(f.strictness)) levels.set(f.strictness, []);
-    levels.get(f.strictness).push(f);
+    levels.get(f.strictness)!.push(f);
   }
   for (const [strictness, list] of levels) {
     const row = el("div", "cloud-level");
@@ -580,8 +581,8 @@ function renderCloud() {
   if (!filters.length) grid.append(el("p", "hint", "The filter list isn't available yet."));
 
   // Selected: name on the account + status per filter.
-  const status = new Map(((v.selections && v.selections.selections) || []).map((x) => [x.filter_key, x]));
-  const byKey = new Map(filters.map((f) => [f.key, f]));
+  const status = new Map(((v.selections && v.selections.selections) || []).map((x) => [x.filter_key, x] as const));
+  const byKey = new Map(filters.map((f) => [f.key, f] as const));
   const list = $("cloud-selected");
   list.replaceChildren();
   for (const [key, name] of cloudChosen) {
@@ -604,7 +605,7 @@ function renderCloud() {
   }
 }
 
-async function cloudAction(button, fn, okText) {
+async function cloudAction(button: HTMLButtonElement | HTMLInputElement, fn: () => Promise<CloudView | null>, okText?: string) {
   const prev = button.disabled;
   button.disabled = true;
   try {
@@ -619,7 +620,7 @@ async function cloudAction(button, fn, okText) {
   }
 }
 
-function connectCloud(button) {
+function connectCloud(button: HTMLButtonElement) {
   cloudMsg("Finish signing in in your browser…");
   return cloudAction(button, () => invoke("cloud_connect"), "Connected. Pick the filters to keep on your account, then Save.");
 }
@@ -632,19 +633,19 @@ async function setupCloud() {
     cloudMsg(String(e), "bad");
   }
   setupBetaUnlock();
-  $("cloud-connect").addEventListener("click", (e) => connectCloud(e.currentTarget));
-  $("cloud-reconnect").addEventListener("click", (e) => connectCloud(e.currentTarget));
-  $("cloud-save").addEventListener("click", (e) =>
-    cloudAction(e.currentTarget, () => invoke("cloud_save", {
+  $("cloud-connect").addEventListener("click", () => connectCloud($("cloud-connect")));
+  $("cloud-reconnect").addEventListener("click", () => connectCloud($("cloud-reconnect")));
+  $("cloud-save").addEventListener("click", () =>
+    cloudAction($("cloud-save"), () => invoke("cloud_save", {
       selections: [...cloudChosen].map(([filter_key, display_name]) => ({ filter_key, display_name: display_name.trim() })),
     }), "Saved. Your account will be updated shortly."));
-  $("cloud-auto").addEventListener("change", (e) => {
-    const box = e.currentTarget;
+  $("cloud-auto").addEventListener("change", () => {
+    const box = $("cloud-auto");
     const on = box.checked;
     void cloudAction(box, () => invoke("cloud_set_auto", { on }));
   });
-  $("cloud-sync").addEventListener("click", (e) =>
-    cloudAction(e.currentTarget, async () => { await invoke("cloud_sync_now"); return null; },
+  $("cloud-sync").addEventListener("click", () =>
+    cloudAction($("cloud-sync"), async () => { await invoke("cloud_sync_now"); return null; },
       "Queued. Your account's filters will be updated in a few minutes."));
   $("cloud-web").addEventListener("click", () => invoke("cloud_open_dashboard").catch((e) => cloudMsg(String(e), "bad")));
   $("cloud-disconnect").addEventListener("click", () => {
@@ -652,10 +653,10 @@ async function setupCloud() {
     $("cloud-disconnect-confirm").hidden = false;
     cloudMsg("Disconnecting deletes your cloud settings. Filters already on your account stay there.");
   });
-  $("cloud-disconnect-confirm").addEventListener("click", (e) => {
+  $("cloud-disconnect-confirm").addEventListener("click", () => {
     $("cloud-disconnect").hidden = false;
     $("cloud-disconnect-confirm").hidden = true;
-    void cloudAction(e.currentTarget, () => invoke("cloud_disconnect"), "Disconnected.");
+    void cloudAction($("cloud-disconnect-confirm"), () => invoke("cloud_disconnect"), "Disconnected.");
   });
 }
 
@@ -685,25 +686,28 @@ $("contact-link").addEventListener("click", (e) => {
   invoke("open_contact_email").catch(() => {});
 });
 // Links open in the browser, never inside the app window.
-for (const a of document.querySelectorAll("a[data-link]")) {
+for (const a of document.querySelectorAll<HTMLAnchorElement>("a[data-link]")) {
   a.addEventListener("click", (e) => {
     e.preventDefault();
-    invoke("open_link", { which: a.dataset.link }).catch(() => {});
+    invoke("open_link", { which: a.dataset.link! }).catch(() => {});
   });
 }
 
 // ---------- Filters from poe2filters.com ----------
 
-const site = { q: "", source: "", pick: "", loading: false, groups: { poe2filters: { page: 0, items: [], more: false } } };
-const isChosen = (id) => sel.site.some((c) => c.id === id);
-const STRICT_NAMES = Object.fromEntries(LEVEL_IDS.map((id, i) => [id, LEVEL_LABELS[i]]));
+/** One group of the Filters list: what is loaded so far, and whether there is more. */
+interface SiteGroup { page: number; items: SiteFilter[]; more: boolean }
+type GroupKey = "poe2filters";
+const site: { q: string; source: string; pick: string; loading: boolean; groups: Record<GroupKey, SiteGroup> } = { q: "", source: "", pick: "", loading: false, groups: { poe2filters: { page: 0, items: [], more: false } } };
+const isChosen = (id: string) => sel.site.some((c) => c.id === id);
+const STRICT_NAMES: Record<string, string> = Object.fromEntries(LEVEL_IDS.map((id, i) => [id, LEVEL_LABELS[i]]));
 
-function siteMsg(id, text, cls = "") {
+function siteMsg(id: string, text: string, cls = "") {
   $(id).textContent = text;
   $(id).className = `status ${cls}`;
 }
 
-async function loadGroup(key) {
+async function loadGroup(key: GroupKey) {
   const g = site.groups[key];
   const r = await invoke("site_browse", { q: site.q, source: key, sort: "top", page: g.page, pick: site.pick });
   g.items = g.items.concat(r.items || []);
@@ -711,10 +715,10 @@ async function loadGroup(key) {
 }
 
 /** Load the first page of each group shown (reset), or the next page of one group. */
-async function loadSite(reset, only) {
+async function loadSite(reset: boolean, only?: GroupKey) {
   if (site.loading) return;
   site.loading = true;
-  const keys = only ? [only] : Object.keys(site.groups).filter((k) => !site.source || site.source === k);
+  const keys = only ? [only] : (Object.keys(site.groups) as GroupKey[]).filter((k) => !site.source || site.source === k);
   if (reset) for (const g of Object.values(site.groups)) { g.page = 0; g.items = []; g.more = false; }
   siteMsg("site-status", reset && keys.length ? "Loading filters from poe2filters.com…" : "");
   try {
@@ -729,7 +733,7 @@ async function loadSite(reset, only) {
 }
 
 /** The little preview on the left of a row: three sample labels in the look's colors. */
-function swatchBox(bg, rows) {
+function swatchBox(bg: string, rows: [text: string, color: string, fill?: string, border?: string][]) {
   const box = el("span", "look-swatch");
   box.setAttribute("aria-hidden", "true");
   box.style.background = bg;
@@ -743,8 +747,21 @@ function swatchBox(bg, rows) {
   return box;
 }
 
+interface LookRow {
+  on: boolean;
+  swatch: Node;
+  name: string;
+  by: Node;
+  desc?: string;
+  meta?: Node[];
+  onToggle: () => void;
+  details?: () => void;
+  /** The words on the right: not picked, picked. */
+  pick?: [string, string];
+}
+
 /** One row of the Filters list, like the editor's Filter style list. */
-function lookRow({ on, swatch, name, by, desc, meta = [], onToggle, details, pick = ["Add", "✓ Added"] }) {
+function lookRow({ on, swatch, name, by, desc, meta = [], onToggle, details, pick = ["Add", "✓ Added"] }: LookRow) {
   const row = el("div", `look-row${on ? " on" : ""}`);
   row.tabIndex = 0;
   row.setAttribute("role", "checkbox");
@@ -771,7 +788,7 @@ function lookRow({ on, swatch, name, by, desc, meta = [], onToggle, details, pic
 }
 
 /** "today", "3 days ago", "2 months ago" for a time in milliseconds or an ISO date. */
-function agoWords(t) {
+function agoWords(t?: number | string) {
   const ms = typeof t === "number" ? (t < 1e12 ? t * 1000 : t) : Date.parse(t || "");
   if (!ms || Number.isNaN(ms)) return "";
   const d = Math.floor((Date.now() - ms) / 86400000);
@@ -781,11 +798,11 @@ function agoWords(t) {
   return m < 12 ? `${m} month${m === 1 ? "" : "s"} ago` : "over a year ago";
 }
 
-function siteCard(f) {
+function siteCard(f: SiteFilter) {
   const on = isChosen(f.id);
   const by = f.source === "poe2filters" ? "poe2filters.com" : (f.author || "A player");
   const sw = Array.isArray(f.swatch) && f.swatch.length >= 4 ? f.swatch : ["#15120e", "#e9c77b", "#d8d0c0", "#c56a3d"];
-  const meta = [];
+  const meta: Node[] = [];
   if (f.strictness) meta.push(el("span", "tag", STRICT_NAMES[f.strictness] || titleCase(f.strictness)));
   if (f.classes && f.classes.length && !f.classes.includes("Any")) meta.push(el("span", "tag", f.classes.slice(0, 2).join(", ")));
   if (f.library) meta.push(el("span", "tag", "Own sounds"));
@@ -811,13 +828,13 @@ function siteCard(f) {
 // Adaptive Filtering keeps ONE filter, so the list becomes its picker: one card per look (strictness
 // and class rules are its job, set above), and the player's own. See adaptive.js.
 
-const USE = ["Use", "✓ In use"];
+const USE: [string, string] = ["Use", "✓ In use"];
 const syncOn = () => adaptiveOn();
 let syncShown = 30;
 
 /** A short confirmation at the bottom of the window, so a choice made far down a list is seen where it was made. */
-let toastTimer = 0;
-function toast(text, cls = "ok") {
+let toastTimer: ReturnType<typeof setTimeout> | 0 = 0;
+function toast(text: string, cls = "ok") {
   const t = $("toast");
   t.textContent = text;
   t.className = `toast ${cls} show`;
@@ -826,35 +843,37 @@ function toast(text, cls = "ok") {
 }
 
 /** Choose Adaptive Filtering's filter from the list: the page stays where it is and the card shows "In use". */
-function useLook(value, name) {
+function useLook(value: string) {
   if (adaptiveLook() === value) return;
   const scroller = $("scroll");
   const top = scroller.scrollTop;
-  const ok = adaptiveUse(value, name);
+  const ok = adaptiveUse(value);
   scroller.scrollTop = top;
   if (ok === false) toast($("ad-status").textContent || "That didn't work. Try again.", "bad");
 }
 
-function syncCard({ value, name, by, desc, swatch, meta, details }) {
+interface SyncCard { value: string; name: string; by: Node; desc: string; swatch?: string[] }
+
+function syncCard({ value, name, by, desc, swatch }: SyncCard) {
   const sw = Array.isArray(swatch) && swatch.length >= 4 ? swatch : ["#15120e", "#e9c77b", "#d8d0c0", "#c56a3d"];
   return lookRow({
     on: adaptiveLook() === value,
     swatch: swatchBox(sw[0], [["Divine Orb", sw[1]], ["Exalted Orb", sw[2]], ["Unique Belt", sw[3]]]),
-    name, by, desc, meta, details, pick: USE,
-    onToggle: () => useLook(value, name),
+    name, by, desc, pick: USE,
+    onToggle: () => useLook(value),
   });
 }
 
 function renderSyncList() {
   const grid = $("site-grid");
   const q = site.q.trim().toLowerCase();
-  const shown = (k) => !site.source || site.source === k;
-  const hit = (...words) => !q || words.join(" ").toLowerCase().includes(q);
-  const out = [];
+  const shown = (k: string) => !site.source || site.source === k;
+  const hit = (...words: string[]) => !q || words.join(" ").toLowerCase().includes(q);
+  const out: HTMLElement[] = [];
   // The filter in use comes first, under its own heading, so it is never confused with the others.
   const using = adaptiveLook();
-  const mineCard = (c) => ({ value: c.code ? `code:${c.code}` : `filter:${c.id}`, name: c.name, by: el("span", "by", c.code ? "Your filter, from a share link" : `By ${c.by || "a player"}`), desc: "Keeps its own rules. Adaptive Filtering changes its strictness and adds its layer." });
-  const lookCard = (l) => ({ value: l.id, name: l.name, by: el("span", "by", "Made by poe2filters.com"), desc: l.description, swatch: l.swatch });
+  const mineCard = (c: SiteChoice): SyncCard => ({ value: c.code ? `code:${c.code}` : `filter:${c.id}`, name: c.name, by: el("span", "by", c.code ? "Your filter, from a share link" : `By ${c.by || "a player"}`), desc: "Keeps its own rules. Adaptive Filtering changes its strictness and adds its layer." });
+  const lookCard = (l: Look): SyncCard => ({ value: l.id, name: l.name, by: el("span", "by", "Made by poe2filters.com"), desc: l.description, swatch: l.swatch });
   const allMine = (view && view.settings.site || []).map(mineCard);
   const allLooks = (adaptiveLooks || []).map(lookCard);
   const current = using ? [...allMine, ...allLooks].find((c) => c.value === using) : null;
@@ -862,7 +881,7 @@ function renderSyncList() {
     out.push(el("h3", "look-group", "In use now"));
     out.push(syncCard(current));
   }
-  const notCurrent = (c) => !current || q || c.value !== current.value;
+  const notCurrent = (c: SyncCard) => !current || q || c.value !== current.value;
   const mine = allMine.filter((c) => notCurrent(c) && hit(c.name));
   if (!site.source && mine.length) {
     out.push(el("h3", "look-group", current ? "Your other filters in this app" : "Your filters in this app"));
@@ -892,15 +911,15 @@ function renderSite() {
   $("site-picks").hidden = sync;
   if (sync) return renderSyncList();
   const grid = $("site-grid");
-  const shown = (k) => !site.source || site.source === k;
-  const ours = shown("poe2filters") ? site.groups.poe2filters : { items: [], more: false };
-  const more = (key) => {
+  const shown = (k: string) => !site.source || site.source === k;
+  const ours = shown("poe2filters") ? site.groups.poe2filters : { page: 0, items: [], more: false };
+  const more = (key: GroupKey) => {
     const b = el("button", "btn small look-more", "Show more");
     b.type = "button";
     b.addEventListener("click", () => { if (site.loading) return; site.groups[key].page += 1; void loadSite(false, key); });
     return b;
   };
-  const group = (title, g, make, key) => g.items.length
+  const group = (title: string, g: SiteGroup, make: (f: SiteFilter) => Node, key: GroupKey) => g.items.length
     ? [el("h3", "look-group", title), ...g.items.map(make), ...(g.more ? [more(key)] : [])] : [];
   grid.replaceChildren(...group("Made by poe2filters.com", ours, siteCard, "poe2filters"));
   if (!ours.items.length && !site.loading && !$("site-status").textContent) {
@@ -927,16 +946,16 @@ function renderSiteChosen() {
 }
 
 function setupSite() {
-  let t = null;
-  $("site-q").addEventListener("input", (e) => {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  $("site-q").addEventListener("input", () => {
     clearTimeout(t);
-    t = setTimeout(() => { site.q = e.target.value; void loadSite(true); }, 300);
+    t = setTimeout(() => { site.q = $("site-q").value; void loadSite(true); }, 300);
   });
-  for (const b of document.querySelectorAll("#site-picks .pick-btn")) {
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#site-picks .pick-btn")) {
     b.setAttribute("aria-pressed", "false");
     b.addEventListener("click", () => {
-      site.pick = site.pick === b.dataset.pick ? "" : b.dataset.pick;
-      for (const o of document.querySelectorAll("#site-picks .pick-btn")) {
+      site.pick = site.pick === b.dataset.pick ? "" : b.dataset.pick!;
+      for (const o of document.querySelectorAll<HTMLButtonElement>("#site-picks .pick-btn")) {
         const on = o.dataset.pick === site.pick;
         o.classList.toggle("on", on);
         o.setAttribute("aria-pressed", String(on));
@@ -958,7 +977,7 @@ function setupSite() {
         // until they confirm how it works (adaptive.js).
         const cls = /[#&?]cls=([A-Za-z]{0,20})(?:&|$)/.exec(text);
         const lvl = /[#&?]level=([0-6])(?:&|$)/.exec(text);
-        await adaptiveFromLink(`code:${c.code}`, c.name, cls ? cls[1] : "", lvl ? Number(lvl[1]) : null);
+        await adaptiveFromLink(`code:${c.code}`, cls ? cls[1] : "", lvl ? Number(lvl[1]) : null);
         siteMsg("own-status", `“${c.name}” is ready for Adaptive Filtering, which reads the game's log file to see your level and class. Check it at the top of this page.`, "ok");
         return;
       }
@@ -978,7 +997,7 @@ function setupSite() {
 }
 void init();
 
-function options(select, list, value) {
+function options(select: HTMLSelectElement, list: [string | number, string][], value: string | number) {
   select.replaceChildren(...list.map(([v, label]) => {
     const o = el("option", null, label);
     o.value = String(v);
