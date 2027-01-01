@@ -1,42 +1,65 @@
 // Dashboard: no framework, no third-party code. Talks only to this site's /api.
-"use strict";
 
-const $ = (id) => document.getElementById(id);
-let me = null;
-let catalog = { sha: null, filters: [] };
+export {}; // a module of its own, so its names don't clash with the browser's
+
+/** What the API answers, as far as this page reads it. */
+interface Account {
+  account_name: string; signin_expires_at: number; last_sync_at?: number | null; last_sync_result?: string | null;
+  auto_update: boolean | number; demo?: boolean; status: string; filter_cap: number; csrf?: string;
+}
+interface CatalogFilter { key: string; style: string; strictness: string; level: number; default_name: string }
+interface Catalog {
+  filters: CatalogFilter[];
+  release?: { version?: string; committed_at?: number; checked_at?: number; source: string } | null;
+}
+interface Selection { filter_key: string; display_name: string; status: string; version?: string | null; uploaded_at?: number | null; message?: string | null }
+interface AccountFilters { seen_at: number | null; filters: { name: string; version?: string | null; updated_at?: number | null; managed: boolean }[] }
+interface StyleInfo { name: string; desc?: string; fg: string; bg: string; bd: string }
+
+/** A failed request, with the HTTP status. */
+class ApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** An element of dashboard.html by its id: every id used here is in that page. */
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+let me: Account;
+let catalog: Catalog = { filters: [] };
 // filter_key -> display name, for the current (unsaved) choice
-let chosen = new Map();
-let status = new Map();
+let chosen = new Map<string, string>();
+let status = new Map<string, Selection>();
 
-const NICE = (s) => s.toLowerCase().replace(/(^|[-\s])\w/g, (m) => m.toUpperCase()).replaceAll("-", " ");
-const when = (sec) => new Date(sec * 1000).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-const date = (sec) => new Date(sec * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+const NICE = (s: string) => s.toLowerCase().replace(/(^|[-\s])\w/g, (m) => m.toUpperCase()).replaceAll("-", " ");
+const when = (sec: number) => new Date(sec * 1000).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const date = (sec: number) => new Date(sec * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 
-async function api(path, opts = {}) {
-  const headers = { accept: "application/json" };
+async function api<T>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+  const headers: Record<string, string> = { accept: "application/json" };
   if (opts.body !== undefined) headers["content-type"] = "application/json";
-  if (opts.method && opts.method !== "GET" && me && me.csrf) headers["x-csrf-token"] = me.csrf;
+  if (opts.method && opts.method !== "GET" && me?.csrf) headers["x-csrf-token"] = me.csrf;
   const res = await fetch(path, {
     method: opts.method || "GET",
     headers,
     credentials: "same-origin",
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   });
-  let data = null;
+  let data: unknown = null;
   try { data = await res.json(); } catch { /* empty */ }
   if (!res.ok) {
-    const err = new Error((data && data.error && data.error.message) || `Request failed (${res.status})`);
-    err.status = res.status;
-    throw err;
+    throw new ApiError((data as { error?: { message?: string } } | null)?.error?.message || `Request failed (${res.status})`, res.status);
   }
-  return data;
+  return data as T;
 }
 
-function el(tag, attrs = {}, ...children) {
+type Attrs = Record<string, string | boolean | null | undefined>;
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
-    if (k === "class") e.className = v;
-    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    if (k === "class") e.className = String(v);
     else if (v === true) e.setAttribute(k, "");
     else if (v !== false && v != null) e.setAttribute(k, v);
   }
@@ -49,7 +72,7 @@ function renderAccount() {
   $("account-info").textContent =
     `Sign-in valid until ${date(me.signin_expires_at)}` +
     (me.last_sync_at ? ` · Last sync ${new Date(me.last_sync_at * 1000).toLocaleString()}: ${me.last_sync_result || ""}` : "");
-  $("auto").checked = !!me.auto_update;
+  $<HTMLInputElement>("auto").checked = !!me.auto_update;
   $("demo-note").hidden = !me.demo;
 
   const b = $("banner");
@@ -66,7 +89,7 @@ function renderAccount() {
 }
 
 // Same names, text and sample label colors as the desktop app.
-const STYLE_INFO = {
+const STYLE_INFO: Record<string, StyleInfo | undefined> = {
   NORMAL:       { name: "Normal",        desc: "The standard look",                      fg: "#ffcf4a", bg: "#2a1e05", bd: "#ffcf4a" },
   AURA:         { name: "Aura",          desc: "Alternative color theme",                       fg: "#f4e6ff", bg: "#3b1d55", bd: "#c79cff" },
   COBALT:       { name: "Cobalt",        desc: "Cool blue theme",                                fg: "#d8ecff", bg: "#0f2848", bd: "#5aa0ff" },
@@ -76,7 +99,7 @@ const STYLE_INFO = {
   VAAL:         { name: "Vaal",          desc: "Blood-red Vaal theme",                           fg: "#ffd9d0", bg: "#4a0d08", bd: "#e0442f" },
   ZEN:          { name: "Zen",           desc: "Calm, minimal labels",                           fg: "#e8efe6", bg: "#1e2b22", bd: "#8fb59a" },
 };
-const LEVEL_INFO = {
+const LEVEL_INFO: Record<string, string | undefined> = {
   "SOFT": "Shows nearly everything. Very early campaign.",
   "REGULAR": "The campaign. A good first pick.",
   "SEMI-STRICT": "Late campaign and first maps.",
@@ -87,32 +110,32 @@ const LEVEL_INFO = {
 };
 
 // Picked styles and strictness levels; the account gets every combination of the two.
-let pickStyles = new Set();
-let pickLevels = new Set();
+let pickStyles = new Set<string>();
+let pickLevels = new Set<string>();
 // filter_key -> name the player gave it (kept while the filter stays picked)
-let customNames = new Map();
+let customNames = new Map<string, string>();
 // When each style / strictness level (public /api/filter-changes).
-let changes = { styles: {}, levels: {}, released_at: null };
+let changes: { styles: Record<string, number | undefined>; levels: Record<string, number | undefined>; released_at: number | null } = { styles: {}, levels: {}, released_at: null };
 
-const ago = (sec) => {
+const ago = (sec: number) => {
   const d = Math.max(0, Math.floor((Date.now() / 1000 - sec) / 86400));
   return d === 0 ? "today" : d === 1 ? "yesterday" : d < 45 ? `${d} days ago` : new Date(sec * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 };
 
 /** "Updated 3 days ago" tag; highlighted when it changed in the newest version. */
-function changeTag(sec) {
+function changeTag(sec: number | undefined) {
   if (!sec) return null;
   const fresh = changes.released_at && sec >= changes.released_at - 3600;
   return el("span", { class: `tag${fresh ? " fresh" : ""}`, title: new Date(sec * 1000).toLocaleString() },
     `${fresh ? "Updated" : "Changed"} ${ago(sec)}`);
 }
 
-const levelLabel = (strictness) => strictness.replace(/^\d+-/, "");
+const levelLabel = (strictness: string) => strictness.replace(/^\d+-/, "");
 // The site's own strictness names, 0 (shows the most) to 6 (shows the least).
 const LEVEL_NAMES = ["I Bonfire", "II Brazier", "III Lantern", "IV Torch", "V Candle", "VI Ember", "VII Spark"];
-const levelName = (strictness) => LEVEL_NAMES[Number(/^(\d+)-/.exec(strictness)?.[1] ?? -1)] || NICE(levelLabel(strictness));
+const levelName = (strictness: string) => LEVEL_NAMES[Number(/^(\d+)-/.exec(strictness)?.[1] ?? -1)] || NICE(levelLabel(strictness));
 
-function tile(cls, on, onClick, children) {
+function tile(cls: string, on: boolean, onClick: () => void, children: Node[]) {
   const b = el("button", { type: "button", class: `tile ${cls}${on ? " on" : ""}`, "aria-pressed": on ? "true" : "false" });
   b.addEventListener("click", onClick);
   for (const c of children) b.append(c);
@@ -121,7 +144,7 @@ function tile(cls, on, onClick, children) {
 
 /** chosen = every picked style × picked level that actually exists. */
 function recompute() {
-  const next = new Map();
+  const next = new Map<string, string>();
   for (const f of catalog.filters) {
     if (pickStyles.has(f.style) && pickLevels.has(f.strictness)) {
       next.set(f.key, customNames.get(f.key) ?? chosen.get(f.key) ?? f.default_name);
@@ -130,7 +153,7 @@ function recompute() {
   chosen = next;
 }
 
-function toggle(set, value) {
+function toggle(set: Set<string>, value: string) {
   set.has(value) ? set.delete(value) : set.add(value);
   recompute();
   render();
@@ -152,10 +175,10 @@ function renderPicker() {
     Object.assign(sample.style, { color: info.fg, background: info.bg, borderColor: info.bd });
     const tag = changeTag(changes.styles[s]);
     box.append(tile("", pickStyles.has(s), () => toggle(pickStyles, s),
-      [el("span", { class: "name" }, info.name), el("span", { class: "desc" }, info.desc), ...(tag ? [tag] : []), sample]));
+      [el("span", { class: "name" }, info.name), el("span", { class: "desc" }, info.desc ?? ""), ...(tag ? [tag] : []), sample]));
   }
 
-  const levels = new Map();
+  const levels = new Map<string, number>();
   for (const f of catalog.filters) levels.set(f.strictness, f.level);
   const lbox = $("levels");
   lbox.replaceChildren();
@@ -178,7 +201,7 @@ function renderPicker() {
     ` filter${n === 1 ? "" : "s"} on your account` +
       (over ? `: too many. An account can keep up to ${me.filter_cap}; pick fewer styles or levels.` : ` (up to ${me.filter_cap}).`),
   );
-  $("save").disabled = over;
+  $<HTMLButtonElement>("save").disabled = over;
 }
 
 function renderSelected() {
@@ -197,7 +220,6 @@ function renderSelected() {
       chosen.set(key, input.value);
       customNames.set(key, input.value);
     });
-    const label = f ? `${levelName(f.strictness)} · ${(STYLE_INFO[f.style] || { name: NICE(f.style) }).name}` : key;
     let stText = "Not saved yet";
     let stClass = "pending";
     if (st) {
@@ -211,7 +233,7 @@ function renderSelected() {
               ? `Update pending · last updated ${when(st.uploaded_at)}`
               : "Pending: not on your account yet";
     }
-    const info = f ? STYLE_INFO[f.style] || { name: NICE(f.style), fg: "#ddd", bg: "#222", bd: "#888" } : null;
+    const info: StyleInfo | null = f ? STYLE_INFO[f.style] || { name: NICE(f.style), fg: "#ddd", bg: "#222", bd: "#888" } : null;
     const sample = el("span", { class: "sample" }, "Divine Orb");
     if (info) Object.assign(sample.style, { color: info.fg, background: info.bg, borderColor: info.bd });
     const [head, ...rest] = stText.split(" · ");
@@ -223,7 +245,7 @@ function renderSelected() {
       input,
       el("span", { class: `status ${stClass}` }, head),
       el("span", { class: "sel-meta" }, rest.join(" · ")));
-    if (st && st.message) li.append(el("span", { class: "msg" }, st.message));
+    if (st?.message) li.append(el("span", { class: "msg" }, st.message));
     list.append(li);
   }
 }
@@ -239,7 +261,7 @@ function renderRelease() {
   if (!r) return;
   const line = $("release-line");
   line.hidden = false;
-  const parts = [];
+  const parts: (Node | string)[] = [];
   parts.push(el("span", {}, "Filters from poe2filters.com"));
   if (r.version) parts.push(el("b", {}, `version ${r.version}`));
   if (r.committed_at) parts.push(`published ${when(r.committed_at)}`);
@@ -251,9 +273,9 @@ function renderRelease() {
 
 async function loadAccountFilters() {
   const list = $("account-filters");
-  let data;
+  let data: AccountFilters;
   try {
-    data = await api("/api/account-filters");
+    data = await api<AccountFilters>("/api/account-filters");
   } catch {
     return;
   }
@@ -273,12 +295,12 @@ async function loadAccountFilters() {
     );
   }
   $("account-filters-info").textContent =
-    `The item filters on your account as of the last sync (${new Date(data.seen_at * 1000).toLocaleString()}). ` +
+    `The item filters on your account as of the last sync (${new Date((data.seen_at ?? 0) * 1000).toLocaleString()}). ` +
     "Each filter is uploaded once and then updated in place, never duplicated.";
 }
 
 async function loadSelections() {
-  const s = await api("/api/selections");
+  const s = await api<{ selections: Selection[] }>("/api/selections");
   status = new Map(s.selections.map((x) => [x.filter_key, x]));
   chosen = new Map(s.selections.map((x) => [x.filter_key, x.display_name]));
   customNames = new Map(chosen);
@@ -295,19 +317,19 @@ async function loadSelections() {
 }
 
 async function save() {
-  const btn = $("save");
+  const btn = $<HTMLButtonElement>("save");
   btn.disabled = true;
   $("save-msg").textContent = "Saving…";
   $("save-msg").className = "small";
   try {
     const body = { selections: [...chosen].map(([filter_key, display_name]) => ({ filter_key, display_name: display_name.trim() })) };
-    const s = await api("/api/selections", { method: "PUT", body });
+    const s = await api<{ selections: Selection[] }>("/api/selections", { method: "PUT", body });
     status = new Map(s.selections.map((x) => [x.filter_key, x]));
     $("save-msg").textContent = me.auto_update ? "Saved. Your account will be updated shortly." : "Saved. Use Sync now to update your account.";
     $("save-msg").className = "small ok";
     render();
   } catch (e) {
-    $("save-msg").textContent = e.message;
+    $("save-msg").textContent = (e as Error).message;
     $("save-msg").className = "small err";
   } finally {
     btn.disabled = false;
@@ -315,27 +337,27 @@ async function save() {
 }
 
 async function syncNow() {
-  const btn = $("sync-now");
+  const btn = $<HTMLButtonElement>("sync-now");
   btn.disabled = true;
   try {
     await api("/api/sync-now", { method: "POST" });
     $("sync-msg").textContent = "Queued. Your filters will be updated in a few minutes.";
     $("sync-msg").className = "small ok";
   } catch (e) {
-    $("sync-msg").textContent = e.message;
+    $("sync-msg").textContent = (e as Error).message;
     $("sync-msg").className = "small err";
   } finally {
     btn.disabled = false;
   }
 }
 
-async function setAuto(on) {
+async function setAuto(on: boolean) {
   try {
-    me = { ...me, ...(await api("/api/settings", { method: "PATCH", body: { auto_update: on } })) };
+    me = { ...me, ...(await api<Partial<Account>>("/api/settings", { method: "PATCH", body: { auto_update: on } })) };
     renderAccount();
   } catch (e) {
-    $("auto").checked = !on;
-    $("sync-msg").textContent = e.message;
+    $<HTMLInputElement>("auto").checked = !on;
+    $("sync-msg").textContent = (e as Error).message;
     $("sync-msg").className = "small err";
   }
 }
@@ -345,25 +367,25 @@ async function disconnect() {
     await api("/api/disconnect", { method: "POST" });
     location.href = "/";
   } catch (e) {
-    $("sync-msg").textContent = e.message;
+    $("sync-msg").textContent = (e as Error).message;
   }
 }
 
 async function init() {
   try {
-    me = await api("/api/me");
+    me = await api<Account>("/api/me");
   } catch (e) {
-    if (e.status === 401) {
+    if (e instanceof ApiError && e.status === 401) {
       $("loading").hidden = true;
       $("signed-out").hidden = false;
     } else {
-      $("loading").textContent = `Couldn't load your account: ${e.message}`;
+      $("loading").textContent = `Couldn't load your account: ${(e as Error).message}`;
     }
     return;
   }
-  catalog = await api("/api/catalog");
+  catalog = await api<Catalog>("/api/catalog");
   await loadSelections();
-  try { changes = await api("/api/filter-changes"); } catch { /* tags are a nice extra */ }
+  try { changes = await api<typeof changes>("/api/filter-changes"); } catch { /* tags are a nice extra */ }
   renderRelease();
   void loadAccountFilters();
   $("loading").hidden = true;
@@ -372,7 +394,7 @@ async function init() {
 
   $("save").addEventListener("click", save);
   $("sync-now").addEventListener("click", syncNow);
-  $("auto").addEventListener("change", (e) => setAuto(e.target.checked));
+  $("auto").addEventListener("change", () => setAuto($<HTMLInputElement>("auto").checked));
   $("disconnect").addEventListener("click", () => {
     $("disconnect").hidden = true;
     $("disconnect-confirm").hidden = false;

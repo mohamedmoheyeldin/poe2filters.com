@@ -10,7 +10,7 @@
 
 ## Changelog
 
-- [ ] I added what changed for players under `## Unreleased` in `docs/CHANGELOG.md`, and ran `node scripts/changelog.mjs build`
+- [ ] I added what changed for players under `## Unreleased` in `docs/CHANGELOG.md`, and ran `node scripts/changelog.ts build`
 - [ ] No user-facing change (nothing a player would notice)
 
 ## Wiki

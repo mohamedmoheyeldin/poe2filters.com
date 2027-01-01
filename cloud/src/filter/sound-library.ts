@@ -1,6 +1,6 @@
 /**
  * poe2filters.com's own sound library: original alert sounds we make ourselves (synthesized by
- * design/sounds/make-sounds.py, no samples from anyone else), free to use with any filter.
+ * design/sounds/make-sounds.ts, no samples from anyone else), free to use with any filter.
  *
  * How a filter uses them: every alert writes the game's own alert first and our file after it,
  * as CustomAlertSoundOptional. The game plays our file when it sits next to the filter (the

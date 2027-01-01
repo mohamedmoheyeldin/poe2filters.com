@@ -14,7 +14,7 @@ Every pull request runs one staged pipeline, [`ci.yml`](https://github.com/moham
 
 **App tests** and **Cloud tests** are the required checks on `main`. A newer push to the same pull request stops the older run.
 
-After a merge, the push to `dev` checks the merged result once more and **CodeQL** (`codeql.yml`, GitHub's security scan of the JavaScript, TypeScript, Rust, Python and workflow code) scans it. The release pull request from `dev` into `main` starts no run of its own. It shows the results of `dev`'s newest push, so no check appears twice.
+After a merge, the push to `dev` checks the merged result once more and **CodeQL** (`codeql.yml`, GitHub's security scan of the TypeScript, JavaScript, Rust and workflow code) scans it. The release pull request from `dev` into `main` starts no run of its own. It shows the results of `dev`'s newest push, so no check appears twice.
 
 ## On a schedule or on demand
 
@@ -44,8 +44,8 @@ See [Release Process](Release-Process).
 |---|---|
 | Cloud tests | `cd cloud && npm test && npm run typecheck` |
 | App tests | `cd src-tauri && cargo test` |
-| Spelling | `node scripts/us-english.mjs` |
-| Changelog | `node scripts/changelog.mjs check` |
+| Spelling | `node scripts/us-english.ts` |
+| Changelog | `node scripts/changelog.ts check` |
 | Playwright and site quality | [quality/README.md](https://github.com/mohamedmoheyeldin/poe2filters.com/blob/dev/quality/README.md) |
 
 ## Safe for forks

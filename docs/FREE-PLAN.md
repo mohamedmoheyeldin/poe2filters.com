@@ -25,10 +25,10 @@ Before this work a home page visit cost 30 to 40 Worker requests.
 
 1. **Plain files skip the Worker.** `run_worker_first` in `cloud/wrangler.jsonc` lists what is
    served straight from the asset store with a `!`. Headers for those come from `cloud/public/_headers`.
-2. **Pre-built pages.** `cloud/src/prerender.ts` plans and `cloud/scripts/prerender.mjs` writes one
+2. **Pre-built pages.** `cloud/src/prerender.ts` plans and `cloud/scripts/prerender.ts` writes one
    HTML file per page at build time, with the title, description and share cards the Worker would
    have written. `cloud/public/_redirects` answers each address with its file. The same script writes
-   `/app/data/site.json` (features, update dates, app downloads). `node scripts/prerender.mjs --check`
+   `/app/data/site.json` (features, update dates, app downloads). `node scripts/prerender.ts --check`
    runs in CI and fails when `wrangler.jsonc`, `_redirects` or `_headers` are out of step.
 3. **Public data as files.** A few API answers are the same for everyone: the top lists, the default
    filter list, the item pictures, the base's catalog and his base filters. After every scheduled run
@@ -37,7 +37,7 @@ Before this work a home page visit cost 30 to 40 Worker requests.
    `cloud/src/shared/mirror.ts` says which API paths have a file.
 
 To add a page to the pre-built ones: give it an entry in `STATIC_PAGES` (`cloud/src/seo.ts`), add
-`"!/your-page"` to `run_worker_first`, run `node scripts/prerender.mjs` in `cloud/` and commit.
+`"!/your-page"` to `run_worker_first`, run `node scripts/prerender.ts` in `cloud/` and commit.
 
 ## One-time setup of the data address
 
@@ -55,7 +55,7 @@ The public bucket only holds what the site already shows everyone. Nothing priva
    Without it Cloudflare doesn't cache `.json` files, and every read would count as an R2 read
    (10 million a month are free).
 5. Set `"DATA_ORIGIN": "https://data.poe2filters.com"` in `cloud/wrangler.jsonc`, run
-   `node scripts/prerender.mjs` in `cloud/` (it adds the address to the pages' CSP), commit, deploy.
+   `node scripts/prerender.ts` in `cloud/` (it adds the address to the pages' CSP), commit, deploy.
 
 Check: `curl -sI -H "Origin: https://poe2filters.com" https://data.poe2filters.com/v1/charts.json`
 shows `access-control-allow-origin` and, on the second try, `cf-cache-status: HIT`.

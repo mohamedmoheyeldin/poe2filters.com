@@ -2,8 +2,8 @@
 /**
  * Keeps every word we write in US English (color, center, license, customize, leveling, ...).
  *
- *   node scripts/us-english.mjs          list British spellings, exit 1 if any (CI runs this)
- *   node scripts/us-english.mjs --fix    rewrite them in place
+ *   node scripts/us-english.ts          list British spellings, exit 1 if any (CI runs this)
+ *   node scripts/us-english.ts --fix    rewrite them in place
  *
  * What it leaves alone, on purpose:
  * - Game and filter terms spelled a fixed way: "Armour"/"Body Armours", BaseArmour,
@@ -19,7 +19,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
 // British -> US. Each entry also covers Capitalized and UPPER forms.
-const WORDS = {
+const WORDS: Record<string, string> = {
   colour: "color", colours: "colors", coloured: "colored", colouring: "coloring", colourful: "colorful",
   colourless: "colorless", recolour: "recolor", recoloured: "recolored", discoloured: "discolored",
   favourite: "favorite", favourites: "favorites", favour: "favor", favoured: "favored",
@@ -65,11 +65,11 @@ const KEEP_EXACT = new Set(["Armour", "Armours", "Grey"]);
 
 // Folders and files that are verbatim third-party text, history or generated output.
 const SKIP = [/^src-tauri\/tests\/fixtures\/client-logs\/sessions\//, /* the game's own log text */ /package-lock\.json$/, /\.tsbuildinfo$/, /^cloud\/public\/fonts\//, /^cloud\/migrations\//,
-  /^web\/src\/generated\//, /^scripts\/us-english\.mjs$/, /(^|\/)LICENSE/, /\.(png|jpe?g|webp|gif|ico|woff2?|ttf|otf|wasm|zip|lock)$/i];
+  /^web\/src\/generated\//, /^scripts\/us-english\.ts$/, /(^|\/)LICENSE/, /\.(png|jpe?g|webp|gif|ico|woff2?|ttf|otf|wasm|zip|lock)$/i];
 
 const PATTERN = new RegExp(`(?<![A-Za-z0-9_$])(${Object.keys(WORDS).join("|")})(?![A-Za-z0-9_])`, "gi");
 
-function us(word) {
+function us(word: string) {
   const lower = word.toLowerCase();
   const to = WORDS[lower];
   if (word === lower) return to;
@@ -78,7 +78,7 @@ function us(word) {
   return null; // odd casing: leave for a person
 }
 
-function keep(line, word, at) {
+function keep(line: string, word: string, at: number) {
   if (KEEP_EXACT.has(word)) return true;
   const before = line[at - 1] ?? "", after = line[at + word.length] ?? "";
   if (("/|".includes(before) && before) || line.slice(at - 2, at) === "->") return true; // regexes, rr->jewellery keys
@@ -91,11 +91,11 @@ function keep(line, word, at) {
   return false;
 }
 
-export function fixText(text) {
-  const found = [];
+export function fixText(text: string) {
+  const found: { line: number; word: string; to: string }[] = [];
   const lines = text.split("\n").map((line, i) => {
     if (line.includes("us-english-ok")) return line;
-    return line.replace(PATTERN, (word, _w, at) => {
+    return line.replace(PATTERN, (word: string, _w: string, at: number) => {
       if (keep(line, word, at)) return word;
       const to = us(word);
       if (!to) return word;
@@ -110,7 +110,7 @@ const files = execFileSync("git", ["ls-files"], { encoding: "utf8" }).split("\n"
 const fix = process.argv.includes("--fix");
 let total = 0;
 for (const f of files) {
-  let src;
+  let src: string;
   try { src = readFileSync(f, "utf8"); } catch { continue; }
   if (src.includes("\u0000")) continue; // binary
   const { text, found } = fixText(src);
@@ -121,6 +121,6 @@ for (const f of files) {
 }
 if (fix) console.log(`Fixed ${total} British spellings.`);
 else if (total) {
-  console.log(`\n${total} British spellings. Run: node scripts/us-english.mjs --fix (or add "us-english-ok" to a line that must stay).`);
+  console.log(`\n${total} British spellings. Run: node scripts/us-english.ts --fix (or add "us-english-ok" to a line that must stay).`);
   process.exit(1);
 } else console.log("US English: no British spellings found.");

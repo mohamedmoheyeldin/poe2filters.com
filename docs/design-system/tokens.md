@@ -38,9 +38,9 @@ shorthand: `font: var(--p2-type-body)`; set `letter-spacing` from the matching `
 ## Build
 
 ```sh
-node design/build-tokens.mjs           # write the outputs
-node design/build-tokens.mjs --check   # CI: fail if out of date, a reference is broken, or contrast drops
-node design/wireframes.mjs             # redraw the flow wireframes (cloud/public/img/design/)
+node design/build-tokens.ts           # write the outputs
+node design/build-tokens.ts --check   # CI: fail if out of date, a reference is broken, or contrast drops
+node design/wireframes.ts             # redraw the flow wireframes (cloud/public/img/design/)
 ```
 
 No dependencies. Outputs, never edited by hand:

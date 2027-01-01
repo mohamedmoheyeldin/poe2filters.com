@@ -1,6 +1,6 @@
 // Writes the pre-built pages and the files that go with them (see src/prerender.ts for the why):
 //   public/app/pages/*.html, public/app/data/site.json, public/_redirects, public/_headers
-// Run by scripts/build-editor.mjs after the React build ("build" in wrangler.jsonc), so every
+// Run by scripts/build-editor.ts after the React build ("build" in wrangler.jsonc), so every
 // `wrangler dev` and `wrangler deploy` has them. `--check` only verifies that the committed
 // _redirects and _headers and wrangler.jsonc's run_worker_first are up to date (CI).
 import { build } from "esbuild";
@@ -13,13 +13,13 @@ const check = process.argv.includes("--check");
 const out = join(tmpdir(), `p2f-prerender-${process.pid}.mjs`);
 await build({ entryPoints: ["src/prerender.ts"], bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "warning" });
 // Pages are made as if PoE2 1.0 were out, so the new classes' filter pages exist ahead of launch (shared/lists.ts).
-globalThis.P2F_FORCE_1_0 = true;
-const plan = await import(pathToFileURL(out).href);
+(globalThis as { P2F_FORCE_1_0?: boolean }).P2F_FORCE_1_0 = true;
+const plan: typeof import("../src/prerender.ts") = await import(pathToFileURL(out).href);
 rmSync(out, { force: true });
 
 // wrangler.jsonc is JSON with comments: strip them (no string in it holds "//" except URLs, which follow a quote and colon).
 const wranglerText = readFileSync("wrangler.jsonc", "utf8");
-const withoutComment = (line) => {
+const withoutComment = (line: string) => {
   if (line.trimStart().startsWith("//")) return "";
   // A comment at the end of a line: "//" after a comma, bracket or space, with no quote after it.
   for (let at = line.indexOf("//", 1); at > 0; at = line.indexOf("//", at + 1)) {
@@ -30,12 +30,12 @@ const withoutComment = (line) => {
 const wrangler = JSON.parse(wranglerText.split("\n").map(withoutComment).join("\n").replace(/,(\s*[}\]])/g, "$1"));
 const vars = wrangler.vars ?? {};
 
-const problems = [];
+const problems: string[] = [];
 const listed = new Set(wrangler.assets?.run_worker_first ?? []);
 for (const p of plan.workerFirst()) if (!listed.has(p)) problems.push(`wrangler.jsonc: add "${p}" to assets.run_worker_first`);
 const files = { "public/_redirects": plan.redirectsFile(), "public/_headers": plan.headersFile(vars) };
 for (const [path, text] of Object.entries(files)) {
-  if (check) { if (!existsSync(path) || readFileSync(path, "utf8") !== text) problems.push(`${path} is out of date: run "node scripts/prerender.mjs" in cloud/ and commit it`); }
+  if (check) { if (!existsSync(path) || readFileSync(path, "utf8") !== text) problems.push(`${path} is out of date: run "node scripts/prerender.ts" in cloud/ and commit it`); }
   else writeFileSync(path, text);
 }
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
@@ -66,20 +66,20 @@ for (const page of pages) {
  * which page it is: it names that page's own files up front, and the browser fetches them in
  * parallel with the main script. Reads Vite's manifest; without one, pages get no extra links.
  */
-function pagePreloads() {
+function pagePreloads(): (route: string) => string {
   const file = "public/app/.vite/manifest.json";
   if (!existsSync(file)) return () => "";
-  const manifest = JSON.parse(readFileSync(file, "utf8"));
-  const entry = Object.values(manifest).find((c) => c.isEntry);
+  const manifest: Record<string, { file: string; isEntry?: boolean; imports?: string[] } | undefined> = JSON.parse(readFileSync(file, "utf8"));
+  const entry = Object.values(manifest).find((c) => c?.isEntry);
   // Already loaded or preloaded by the shell itself.
-  const have = new Set();
-  const walk = (key, into) => {
+  const have = new Set<string>();
+  const walk = (key: string, into: Set<string>) => {
     const c = manifest[key];
     if (!c || into.has(c.file)) return;
     into.add(c.file);
     for (const k of c.imports ?? []) walk(k, into);
   };
-  if (entry) walk(Object.keys(manifest).find((k) => manifest[k] === entry), have);
+  if (entry) walk(Object.keys(manifest).find((k) => manifest[k] === entry) ?? "", have);
   return (route) => {
     // "/de/desktop" -> desktop, "/f/<id>" -> filter, "/" -> home (the router in web/src/main.tsx).
     const base = route.replace(/^\/(?:pt|es|de|ru|ko)(?=\/|$)/, "") || "/";
@@ -88,7 +88,7 @@ function pagePreloads() {
     else if (base.startsWith("/f/")) name = "filter";
     const key = `src/pages/${name}.tsx`;
     if (!manifest[key]) return "";
-    const need = new Set();
+    const need = new Set<string>();
     walk(key, need);
     return [...need].filter((f) => !have.has(f)).map((f) => `  <link rel="modulepreload" crossorigin href="/app/${f}">`).join("\n");
   };
@@ -97,9 +97,9 @@ function pagePreloads() {
 // The newest desktop app release, for the download buttons and the footer. If GitHub can't be
 // reached the file says so (download: null) and the pages ask the API as before.
 const repo = "mohamedmoheyeldin/poe2filters.com";
-let release = null;
+let release: Parameters<typeof plan.siteInfo>[2] = null;
 if (!process.env.PRERENDER_OFFLINE) {
-  const ask = (token) => fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+  const ask = (token?: string) => fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
     headers: { accept: "application/vnd.github+json", "user-agent": "poe2filters-build", ...(token ? { authorization: `Bearer ${token}` } : {}) },
     signal: AbortSignal.timeout(8000),
   });
@@ -107,11 +107,11 @@ if (!process.env.PRERENDER_OFFLINE) {
     const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
     let res = await ask(token);
     // The repository is public: a token GitHub doesn't accept shouldn't stop the lookup.
-    if (res.status === 401 && token) res = await ask(null);
-    if (res.ok) release = await res.json();
+    if (res.status === 401 && token) res = await ask();
+    if (res.ok) release = (await res.json()) as typeof release;
     else console.warn(`GitHub answered ${res.status}: app release left out of site.json`);
   } catch (e) {
-    console.warn(`GitHub not reached (${e.message}): app release left out of site.json`);
+    console.warn(`GitHub not reached (${(e as Error).message}): app release left out of site.json`);
   }
 }
 writeFileSync("public/app/data/filter-pages.json", JSON.stringify(plan.filterIndex()));

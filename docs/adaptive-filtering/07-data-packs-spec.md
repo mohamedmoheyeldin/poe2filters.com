@@ -7,7 +7,7 @@
 `classes`, `ascendancies` (name → class, optional overrides, confidence), `armour_classes`, `weapon_classes`,
 `offhand_classes`, `never_touch`, `guards`, `log` (town/hideout patterns).
 
-## Build and publish (`scripts/adaptive-pack.mjs`)
+## Build and publish (`scripts/adaptive-pack.ts`)
 
 - `validate`: schema + invariants (every ascendancy maps to a class; no `never_touch` class in a gear list; table
   shape 5×6 with values 0–6, non-decreasing along both axes; guards present).

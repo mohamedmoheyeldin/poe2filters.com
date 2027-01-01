@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Accessibility, keyboard and end-to-end (UI and API) tests, run against a local copy of the site (wrangler dev).
-// Locally: build the site first (cloud: `node scripts/build-editor.mjs`), then `npm test` here.
+// Locally: build the site first (cloud: `node scripts/build-editor.ts`), then `npm test` here.
 const SITE = process.env.SITE ?? 'http://localhost:8788';
 
 export default defineConfig({

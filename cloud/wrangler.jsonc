@@ -8,7 +8,7 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   // Bundles the browser filter editor (src/editor -> public/editor.js) before dev and deploy.
-  "build": { "command": "node scripts/build-editor.mjs", "watch_dir": "src" },
+  "build": { "command": "node scripts/build-editor.ts", "watch_dir": "src" },
 
   // Security headers (CSP, HSTS) are on every response: from the Worker for what it answers, and
   // from public/_headers for what's served without it.
@@ -21,7 +21,7 @@
     // files (scripts, styles, fonts, pictures) and the pre-built pages (src/prerender.ts; public/_redirects
     // maps each address to its file). Their headers come from public/_headers. The Worker runs for
     // everything else: the API, downloads, filter pages, old addresses that redirect, unknown addresses.
-    // "node scripts/prerender.mjs --check" (CI) fails if a pre-built page is missing from this list.
+    // "node scripts/prerender.ts --check" (CI) fails if a pre-built page is missing from this list.
     "run_worker_first": [
       "/*",
       "!/app/assets/*",

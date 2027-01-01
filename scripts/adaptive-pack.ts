@@ -13,16 +13,23 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = new URL("../", import.meta.url);
-const path = (p) => fileURLToPath(new URL(p, root));
+const path = (p: string) => fileURLToPath(new URL(p, root));
 const PACK = "data/adaptive/pack.json";
 const OUT = "cloud/public/data/adaptive";
 const VERSION = /^(\d{4})\.(\d{2})\.(\d{2})-(\d+)$/;
-const die = (m) => { console.error(`✗ ${m}`); process.exit(1); };
+const die = (m: string): never => { console.error(`✗ ${m}`); process.exit(1); };
 
-function problemsOf(text) {
-  const out = [];
-  let p;
-  try { p = JSON.parse(text); } catch (e) { return [`not valid JSON: ${e.message}`]; }
+/** The parts of the pack this script reads. */
+interface Pack {
+  format: number; version: string; strictness_names: string[]; intensity: { names?: string[] }; texts: { reload_path?: string };
+  ascendancies: Record<string, { class: string }>; classes: Record<string, { attrs?: string[]; weapons?: string[] }>;
+  defenses: Record<string, unknown>; defence_classes: string[]; weapon_classes: string[]; never_touch: string[];
+}
+
+function problemsOf(text: string): string[] {
+  const out: string[] = [];
+  let p: Pack;
+  try { p = JSON.parse(text); } catch (e) { return [`not valid JSON: ${(e as Error).message}`]; }
   const need = ["format", "version", "game", "texts", "level", "intensity", "strictness_names", "strength_names", "defenses", "defence_classes", "weapon_classes", "never_touch", "guards", "classes", "ascendancies", "log"];
   for (const k of need) if (!(k in p)) out.push(`"${k}" is missing`);
   if (out.length) return out;
@@ -45,14 +52,14 @@ const [cmd = "check", ...args] = process.argv.slice(2);
 const text = readFileSync(path(PACK), "utf8");
 const problems = problemsOf(text);
 if (problems.length) die(`${PACK}:\n  ${problems.join("\n  ")}`);
-const pack = JSON.parse(text);
+const pack: Pack = JSON.parse(text);
 
 if (cmd === "check") {
   const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : "";
   if (base) {
     let before = "";
     try { before = execFileSync("git", ["show", `${base}:${PACK}`], { cwd: path("."), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { /* new file */ }
-    if (before && before !== text && JSON.parse(before).version === pack.version) die(`${PACK} changed but its version is still ${pack.version}: run "node scripts/adaptive-pack.mjs bump" and add a [Data] line to the changelog.`);
+    if (before && before !== text && JSON.parse(before).version === pack.version) die(`${PACK} changed but its version is still ${pack.version}: run "node scripts/adaptive-pack.ts bump" and add a [Data] line to the changelog.`);
   }
   console.log(`Adaptive data pack OK: version ${pack.version}, ${Object.keys(pack.classes).length} classes, ${Object.keys(pack.ascendancies).length} ascendancy names.`);
 } else if (cmd === "bump") {
@@ -77,5 +84,5 @@ if (cmd === "check") {
   writeFileSync(path(`${OUT}/latest.json`), `${JSON.stringify(latest, null, 2)}\n`);
   console.log(`Adaptive data pack ${pack.version} published to ${OUT} (${signature ? "signed" : "NOT signed: the app will keep its built-in pack"}).`);
 } else {
-  die("Usage: node scripts/adaptive-pack.mjs check [--base <ref>] | build | bump");
+  die("Usage: node scripts/adaptive-pack.ts check [--base <ref>] | build | bump");
 }

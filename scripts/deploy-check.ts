@@ -2,9 +2,9 @@
 /**
  * After-deploy check for https://poe2filters.com (CI deploy job, main only; docs/CI.md).
  *
- *   node scripts/deploy-check.mjs live-version < deployments.json
+ *   node scripts/deploy-check.ts live-version < deployments.json
  *       Prints the version id that gets 100% of traffic, from `wrangler deployments status --json`.
- *   node scripts/deploy-check.mjs check [--base https://poe2filters.com] [--expect-version <id>]
+ *   node scripts/deploy-check.ts check [--base https://poe2filters.com] [--expect-version <id>]
  *       Opens the pages and API answers players need most and checks each one.
  *
  * Exit codes of "check": 0 everything answered, 1 something is broken (the deploy job then rolls
@@ -19,13 +19,13 @@ import { appendFileSync, readFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const mode = args[0];
-const opt = (name, fallback) => {
+const opt = (name: string, fallback: string) => {
   const i = args.indexOf(`--${name}`);
   return i > 0 && args[i + 1] ? args[i + 1] : fallback;
 };
 
 if (mode === "live-version") {
-  let deployment;
+  let deployment: { versions?: { version_id?: string; percentage?: number }[] } | null;
   try {
     deployment = JSON.parse(readFileSync(0, "utf8"));
   } catch {
@@ -38,7 +38,7 @@ if (mode === "live-version") {
 }
 
 if (mode !== "check") {
-  console.error("Usage: deploy-check.mjs check [--base URL] [--expect-version ID] | live-version < deployments.json");
+  console.error("Usage: deploy-check.ts check [--base URL] [--expect-version ID] | live-version < deployments.json");
   process.exit(64);
 }
 
@@ -51,7 +51,9 @@ const UA = "poe2filters-deploy-check";
  * new version's files arrived; the rest run the Worker.
  * type: the content type the answer must have. has: text that must be in the body.
  */
-const CHECKS = [
+interface Check { path: string; type: string; has?: string; kind: "static" | "worker" }
+type State = "ok" | "quota" | "broken" | "old";
+const CHECKS: Check[] = [
   { path: "/", type: "text/html", has: "PoE2 Filters", kind: "static" },
   { path: "/filters", type: "text/html", has: "PoE2 Filters", kind: "static" },
   { path: "/desktop", type: "text/html", has: "PoE2 Filters", kind: "static" },
@@ -65,17 +67,17 @@ const CHECKS = [
   { path: "/robots.txt", type: "text/plain", kind: "worker" },
 ];
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** One request: "ok", "quota" (daily limit used up) or "broken", with a note for the summary. */
-async function probe(c) {
-  let res;
+async function probe(c: Check): Promise<{ state: State; note: string }> {
+  let res: Response;
   let body = "";
   try {
     res = await fetch(BASE + c.path, { headers: { "user-agent": UA, "cache-control": "no-cache" }, redirect: "manual", signal: AbortSignal.timeout(20_000) });
     body = await res.text();
   } catch (e) {
-    return { state: "broken", note: `no answer (${e?.message ?? e})` };
+    return { state: "broken", note: `no answer (${(e as Error)?.message ?? e})` };
   }
   const type = res.headers.get("content-type") ?? "";
   if (res.status === 429 || /error code:?\s*1027/i.test(body)) return { state: "quota", note: `${res.status}, daily request limit` };
@@ -91,10 +93,10 @@ async function probe(c) {
 }
 
 /** Tries a check a few times: a new version can take a minute to reach every location. */
-async function run(c, attempt = 1) {
+async function run(c: Check, attempt = 1): Promise<Check & { state: State; note: string; attempt: number }> {
   const r = await probe(c);
   if (r.state === "ok" || r.state === "quota") return { ...c, ...r, attempt };
-  if (attempt >= 8) return { ...c, ...r, state: r.state === "old" ? "broken" : r.state };
+  if (attempt >= 8) return { ...c, ...r, attempt, state: r.state === "old" ? "broken" : r.state };
   await sleep(attempt * 3_000);
   return run(c, attempt + 1);
 }
@@ -102,7 +104,7 @@ async function run(c, attempt = 1) {
 // All at once: 11 requests, well under the API's 60 a minute.
 const results = await Promise.all(CHECKS.map((c) => run(c)));
 
-const icon = { ok: "✅", quota: "⚠️", broken: "❌" };
+const icon: Record<string, string> = { ok: "✅", quota: "⚠️", broken: "❌" };
 const lines = [
   `### After-deploy check: ${BASE}`,
   EXPECT ? `Expected Worker version: \`${EXPECT}\`` : "",

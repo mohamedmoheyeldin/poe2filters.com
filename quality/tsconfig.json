@@ -1,0 +1,10 @@
+{
+  // The quality checks, run by Node and Playwright as they are. Same rules as ../scripts/tsconfig.json.
+  "compilerOptions": {
+    "target": "es2024", "module": "esnext", "moduleResolution": "bundler",
+    "lib": ["es2024", "dom", "dom.iterable"], "types": ["node"],
+    "strict": true, "noEmit": true, "skipLibCheck": true, "noUnusedLocals": true,
+    "allowImportingTsExtensions": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true
+  },
+  "include": ["."]
+}

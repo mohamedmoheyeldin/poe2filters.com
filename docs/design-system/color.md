@@ -43,7 +43,7 @@ mapped onto the same values in `web/src/styles/poe2-theme.css` and `theme.css`.
 
 ## Contrast
 
-Measured on every build (`node design/build-tokens.mjs`), shown live on `/design` › Color ›
+Measured on every build (`node design/build-tokens.ts`), shown live on `/design` › Color ›
 Contrast. Minimums: 4.5:1 for text, 3:1 for large text (24px, or 18.66px bold), focus rings and
 control boundaries.
 

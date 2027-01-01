@@ -18,10 +18,10 @@ Everything a Path of Exile 2 filter can draw or sound, and where our looks use i
 ## Code
 
 - `cloud/src/filter/template.ts`: looks, forms (`flare`, `ghost`, `mark`, `value`, `grow`), alert packs, the four exclusive looks.
-- `cloud/src/filter/sound-library.ts`: the ten sound packs and their slots. Files live in `cloud/public/sounds/` and are made by `design/sounds/make-sounds.py` (fully synthesized, our own). `node cloud/scripts/check-sounds.mjs` checks every file exists.
+- `cloud/src/filter/sound-library.ts`: the ten sound packs and their slots. Files live in `cloud/public/sounds/` and are made by `design/sounds/make-sounds.ts` (fully synthesized, our own). `node cloud/scripts/check-sounds.ts` checks every file exists.
 - `cloud/src/filter/presets.ts`: `applyDefenseRules`. Class data is in `cloud/src/shared/lists.ts`. There is no per-ascendancy feature (removed: too hard to keep correct).
 - `cloud/src/filter/mains.ts`: main filters. /filters shows one card per look; strictness, class and sounds are choices on the card, and the filter is built from them.
-- `cloud/src/filter/looks-more.ts`: 210 generated looks in seven families. Edit `design/looks/palettes-*.txt` and run `design/looks/build-looks.py`.
+- `cloud/src/filter/looks-more.ts`: 210 generated looks in seven families. Edit `design/looks/palettes-*.txt` and run `design/looks/build-looks.ts`.
 - `cloud/src/community/listed.ts`: the site's ready-made filters (261).
 - `cloud/test/filter-toolbox.test.ts`: tests for all of the above.
 
@@ -65,7 +65,7 @@ Left out on purpose:
 
 Keeping it current after a patch:
 
-1. On a PC (cloud machines can't reach pathofexile.com): `node cloud/scripts/check-item-names.mjs`. It lists new items without a tier and fails on any name the game doesn't have.
+1. On a PC (cloud machines can't reach pathofexile.com): `node cloud/scripts/check-item-names.ts`. It lists new items without a tier and fails on any name the game doesn't have.
 2. Give new items a tier in `dictionary.ts`, fix renamed ones, raise `OWN_BASE_VERSION`.
 3. Run the tests and release. Share-link filters in the desktop app update because their revision includes `OWN_BASE_VERSION`.
 

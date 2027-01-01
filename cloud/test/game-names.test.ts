@@ -5,7 +5,7 @@
  * "Shields" class was split in three). This test builds every look at every strictness, every
  * class, every sound choice and every starter, and fails on any name not in game-names.ts.
  * A new name goes into game-names.ts only after it is checked against the game's own list
- * (cloud/scripts/check-item-names.mjs on a PC) or seen loading in the game.
+ * (cloud/scripts/check-item-names.ts on a PC) or seen loading in the game.
  */
 import { describe, expect, it } from "vitest";
 import { TEMPLATES, SOUND_PACKS } from "../src/filter/template";

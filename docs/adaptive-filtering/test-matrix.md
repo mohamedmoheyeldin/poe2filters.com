@@ -14,11 +14,11 @@ What is tested, where, and how to run it.
 | Site: report route | `cloud/test/reports.test.ts` | same |
 | Site: feed, What's new source, redirects, /licensing | `cloud/test/changelog-feed.test.ts` | same |
 | Site: filter notice (CC BY 4.0), guard tests for the retired source | `template.test.ts`, `filter-engine.test.ts`, `listed.test.ts` and others | same |
-| Site pages type-check and build; every page is prerendered and listed | `cd web && npx tsc -b`, `node cloud/scripts/build-editor.mjs` | CI (ci.yml) |
-| Changelog format; pull request adds an entry | `node scripts/changelog.mjs check [--base <ref>]` | CI |
-| Data pack format and version bump | `node scripts/adaptive-pack.mjs check [--base <ref>]` | CI |
-| Versions agree (changelog, app, site) | `node scripts/check-versions.mjs` | CI |
-| US English | `node scripts/us-english.mjs` | CI |
+| Site pages type-check and build; every page is prerendered and listed | `cd web && npx tsc -b`, `node cloud/scripts/build-editor.ts` | CI (ci.yml) |
+| Changelog format; pull request adds an entry | `node scripts/changelog.ts check [--base <ref>]` | CI |
+| Data pack format and version bump | `node scripts/adaptive-pack.ts check [--base <ref>]` | CI |
+| Versions agree (changelog, app, site) | `node scripts/check-versions.ts` | CI |
+| US English | `node scripts/us-english.ts` | CI |
 
 By hand before a release (needs the game): turn Adaptive Filtering on, confirm the popup, level a
 character once, enter a new area, see the Reload Alert, press Reload in Options → Game → Item
