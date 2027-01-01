@@ -13,7 +13,7 @@ import { PageHeader, Panel, Section, SiteShell } from "@/components/site-shell";
 import { RelatedFilterLinks } from "@/components/poe2/filter-directory";
 import { InstallWithApp } from "@/components/poe2/install-with-app";
 import { appInstallLink, canInstallWithApp } from "@shared/app-link";
-import { api, apiText } from "@/lib/api";
+import { api, ApiError, apiText } from "@/lib/api";
 import { downloadFilter, filterText } from "@/lib/downloads";
 import { previewFromText } from "@/lib/preview";
 import { isOriginalLook, templateById, type LookOptions } from "@filter/template";
@@ -64,7 +64,7 @@ const lookOf = (recipe: unknown) => {
 export default function FilterPage() {
   const id = decodeURIComponent(location.pathname.split("/")[2] ?? "");
   const [f, setF] = useState<Detail | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<Error | null>(null);
   const [text, setText] = useState<string | null>(null);
   const [textErr, setTextErr] = useState(false);
   const [stage, setStage] = useState("endgame");
@@ -80,17 +80,27 @@ export default function FilterPage() {
         // The page still works when only the file can't be read: the preview says so.
         apiText(`/api/filters/${d.id}/text`).then(setText).catch(() => setTextErr(true));
       })
-      .catch((e: Error) => setErr(e.message));
+      .catch((e: Error) => setErr(e));
   }, [id]);
 
   const drop = useDrop();
   const preview: PreviewItem[] = useMemo(() => (text ? previewFromText(text, area, drop.drop) : []), [text, area, drop.drop]);
 
+  // Only a real "not found" means the filter is gone. Busy, offline or blocked: say so, and offer a retry.
+  if (err && !(err instanceof ApiError && err.status === 404)) {
+    return (
+      <SiteShell active="/filters">
+        <PageHeader back={{ href: "/filters", label: "All filters" }} title="This filter couldn't load right now" lead={err.message}
+          actions={<div className="flex flex-wrap justify-center gap-3"><Button size="lg" onClick={() => location.reload()}>Try again</Button><Button size="lg" color="secondary" href="/filters">Browse filters</Button></div>} />
+      </SiteShell>
+    );
+  }
+
   if (err) {
     return (
       <SiteShell active="/filters">
         <PageHeader back={{ href: "/filters", label: "All filters" }} title="This filter isn't here any more"
-          lead={`${err}. Players' filters were taken off the site when sharing ended; every filter here is now made and kept up to date by poe2filters.com. Pick one from the full collection, or make your own in the editor.`}
+          lead={`${err.message}. Players' filters were taken off the site when sharing ended; every filter here is now made and kept up to date by poe2filters.com. Pick one from the full collection, or make your own in the editor.`}
           actions={<div className="flex flex-wrap justify-center gap-3"><Button size="lg" href="/filters">Browse filters</Button><Button size="lg" color="secondary" href="/editor">Make your own</Button></div>} />
       </SiteShell>
     );

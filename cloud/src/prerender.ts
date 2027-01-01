@@ -21,7 +21,7 @@
  * request ever reaches it.
  */
 import { KINDS } from "./routes/download";
-import { SITE_OWNER, starters } from "./community/listed";
+import { OWN_FILTER_PREFIX, SITE_OWNER, starters } from "./community/listed";
 import { filterMetaFrom, headTags, noscriptHtml, STATIC_PAGES, staticPageMeta, type PageMeta } from "./seo";
 import { HTML_LANG } from "./shared/i18n";
 import { csp, SECURITY_HEADERS } from "./util/http";
@@ -54,9 +54,6 @@ export function prebuiltPages(): PrebuiltPage[] {
     frameable: route.startsWith("/embed/"),
   }));
 }
-
-/** Ids of the site's own filters all start like this (community/listed.ts), and nothing else does. */
-export const OWN_FILTER_PREFIX = "flt_p2f";
 
 /**
  * A page per filter the site makes itself, at /f/<id>. Made as if PoE2 1.0 were out (see
