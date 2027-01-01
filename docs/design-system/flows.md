@@ -1,8 +1,8 @@
 # Flows and wireframes
 
 Low-fidelity wireframes of the journeys that matter most. They're drawn from data in
-[`design/wireframes.mjs`](../../design/wireframes.mjs) (edit a box there, run
-`node design/wireframes.mjs`), and shown on `/design` › Flows. The live pages are the working
+[`design/wireframes.ts`](../../design/wireframes.ts) (edit a box there, run
+`node design/wireframes.ts`), and shown on `/design` › Flows. The live pages are the working
 prototype of each flow: test a change there, on a branch, before it ships.
 
 ## Get a filter (a new player, under a minute)

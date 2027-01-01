@@ -6,8 +6,8 @@
 //   src-tauri/Cargo.toml version        ==  tauri.conf.json version
 import { readFileSync } from "node:fs";
 
-const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const fail = [];
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const fail: string[] = [];
 
 const rustName = read("src-tauri/src/main.rs").match(/const RELEASE_NAME: &str = "([^"]+)";/)?.[1];
 // The newest release in the changelog that shipped an app build (docs/CHANGELOG.md).

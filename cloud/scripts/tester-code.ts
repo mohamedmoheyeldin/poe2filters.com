@@ -22,8 +22,10 @@ const args = process.argv.slice(2);
 const localOnly = args.includes("--local-only");
 const rest = args.filter((a) => a !== "--local-only");
 
-function readList() {
-  const map = new Map();
+type Testers = Map<string, string>; // name -> hash of the code
+
+function readList(): Testers {
+  const map: Testers = new Map();
   if (!existsSync(LIST_FILE)) return map;
   for (const line of readFileSync(LIST_FILE, "utf8").split(/\r?\n/)) {
     const [name, hash] = line.trim().split(":");
@@ -32,11 +34,11 @@ function readList() {
   return map;
 }
 
-function writeList(map) {
+function writeList(map: Testers) {
   writeFileSync(LIST_FILE, [...map].map(([n, h]) => `${n}:${h}`).join("\n") + "\n");
 }
 
-function upload(map) {
+function upload(map: Testers) {
   if (localOnly) return console.log("(--local-only: not uploaded)");
   if (!map.size) {
     console.error("The list is empty; not uploading (it would lock everyone out). Add a tester first.");

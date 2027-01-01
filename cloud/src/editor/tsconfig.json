@@ -1,5 +1,5 @@
 {
-  // The editor runs in the browser: DOM types, bundled by scripts/build-editor.mjs.
+  // The editor runs in the browser: DOM types, bundled by scripts/build-editor.ts.
   "compilerOptions": {
     "target": "es2022",
     "module": "es2022",

@@ -2,11 +2,11 @@
 /**
  * The repository's labels, kept as a file: .github/labels.json. How they are used: docs/LABELS.md.
  *
- *   node scripts/labels.mjs check              the file is well formed (no GitHub access needed)
- *   node scripts/labels.mjs sync [--dry-run]   make GitHub's labels the same as the file:
+ *   node scripts/labels.ts check              the file is well formed (no GitHub access needed)
+ *   node scripts/labels.ts sync [--dry-run]   make GitHub's labels the same as the file:
  *                                              create, rename (aliases), recolor, re-describe
- *   node scripts/labels.mjs sync --prune       also delete labels on GitHub that aren't in the file
- *   node scripts/labels.mjs label-pr <number> [--dry-run]
+ *   node scripts/labels.ts sync --prune       also delete labels on GitHub that aren't in the file
+ *   node scripts/labels.ts label-pr <number> [--dry-run]
  *                                              put the labels on a pull request that fit its
  *                                              changed files, branch and title (only ever adds)
  *
@@ -23,10 +23,19 @@ const prune = args.includes("--prune");
 const repoFlag = args.indexOf("--repo");
 const repo = repoFlag >= 0 ? args[repoFlag + 1] : process.env.GITHUB_REPOSITORY;
 
-const { labels } = JSON.parse(readFileSync(new URL("../.github/labels.json", import.meta.url), "utf8"));
+/** One label in the file. */
+interface Label {
+  name: string; color: string; description: string; aliases?: string[];
+  paths?: string[]; branch?: string; base?: string; title?: string;
+}
+/** A label as GitHub answers it. */
+interface LiveLabel { name: string; color: string; description: string | null }
+interface PullRequest { head: { ref: string }; base: { ref: string }; title: string; labels: { name: string }[] }
+
+const { labels }: { labels: Label[] } = JSON.parse(readFileSync(new URL("../.github/labels.json", import.meta.url), "utf8"));
 
 /** Calls GitHub's REST API through gh. `body` is sent as JSON. Returns the parsed answer. */
-function api(method, path, body) {
+function api<T>(method: string, path: string, body?: object): T {
   const argv = ["api", "-X", method, path];
   if (body) argv.push("--input", "-");
   const out = execFileSync("gh", argv, {
@@ -35,25 +44,25 @@ function api(method, path, body) {
     maxBuffer: 64 * 1024 * 1024,
     stdio: ["pipe", "pipe", "pipe"],
   });
-  return out.trim() ? JSON.parse(out) : null;
+  return (out.trim() ? JSON.parse(out) : null) as T;
 }
 
 /** Every page of a list endpoint. */
-function all(path) {
-  const items = [];
+function all<T>(path: string): T[] {
+  const items: T[] = [];
   for (let page = 1; ; page++) {
-    const batch = api("GET", `${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
+    const batch = api<T[]>("GET", `${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
     items.push(...batch);
     if (batch.length < 100) return items;
   }
 }
 
 const enc = encodeURIComponent;
-const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 function check() {
-  const problems = [];
-  const seen = new Set();
+  const problems: string[] = [];
+  const seen = new Set<string>();
   for (const label of labels) {
     const names = [label.name, ...(label.aliases ?? [])];
     for (const n of names) {
@@ -64,7 +73,7 @@ function check() {
     if (!label.description) problems.push(`${label.name}: no description`);
     if ((label.description ?? "").length > 100) problems.push(`${label.name}: description is over 100 characters`);
     if (label.name.length > 50) problems.push(`${label.name}: name is over 50 characters`);
-    for (const key of ["branch", "base", "title"]) {
+    for (const key of ["branch", "base", "title"] as const) {
       try {
         if (label[key]) new RegExp(label[key], "i");
       } catch {
@@ -80,9 +89,9 @@ function check() {
 }
 
 function sync() {
-  const live = all(`repos/${repo}/labels`);
-  const find = (name) => live.find((l) => same(l.name, name));
-  const act = (text, run) => {
+  const live = all<LiveLabel>(`repos/${repo}/labels`);
+  const find = (name: string) => live.find((l) => same(l.name, name));
+  const act = (text: string, run: () => unknown) => {
     console.log(`${dryRun ? "would " : ""}${text}`);
     if (!dryRun) run();
   };
@@ -102,7 +111,7 @@ function sync() {
         have = old;
       } else {
         // Both exist: move everything from the old one, then remove it.
-        const tagged = all(`repos/${repo}/issues?state=all&labels=${enc(old.name)}`);
+        const tagged = all<{ number: number }>(`repos/${repo}/issues?state=all&labels=${enc(old.name)}`);
         act(`move ${tagged.length} issue(s) from "${old.name}" to "${want.name}" and delete "${old.name}"`, () => {
           for (const issue of tagged) api("POST", `repos/${repo}/issues/${issue.number}/labels`, { labels: [want.name] });
           api("DELETE", `repos/${repo}/labels/${enc(old.name)}`);
@@ -128,7 +137,7 @@ function sync() {
 }
 
 // Path patterns: two stars cross folders, one star stays inside a folder.
-function globToRegExp(glob) {
+function globToRegExp(glob: string) {
   const source = glob
     .replace(/[.+^${}()|[\]\\]/g, "\\$&")
     .replace(/\*\*\/|\*\*|\*/g, (m) => (m === "**/" ? "(?:.*/)?" : m === "**" ? ".*" : "[^/]*"));
@@ -136,8 +145,8 @@ function globToRegExp(glob) {
 }
 
 /** The labels a pull request should get. */
-function labelsFor({ files, branch, base, title, current }) {
-  const add = [];
+function labelsFor({ files, branch, base, title, current }: { files: string[]; branch: string; base: string; title: string; current: string[] }) {
+  const add: string[] = [];
   const hasType = current.some((n) => n.startsWith("type: "));
   let typeFound = hasType;
   for (const label of labels) {
@@ -162,8 +171,8 @@ function labelsFor({ files, branch, base, title, current }) {
 function labelPr() {
   const number = Number(args[1]);
   if (!Number.isInteger(number)) throw new Error("label-pr needs a pull request number");
-  const pr = api("GET", `repos/${repo}/pulls/${number}`);
-  const files = all(`repos/${repo}/pulls/${number}/files`).flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
+  const pr = api<PullRequest>("GET", `repos/${repo}/pulls/${number}`);
+  const files = all<{ filename: string; previous_filename?: string }>(`repos/${repo}/pulls/${number}/files`).flatMap((f) => [f.filename, f.previous_filename].filter((f) => f !== undefined));
   const add = labelsFor({
     files,
     branch: pr.head.ref,
@@ -176,9 +185,9 @@ function labelPr() {
   if (!dryRun) api("POST", `repos/${repo}/issues/${number}/labels`, { labels: add });
 }
 
-const commands = { check, sync, "label-pr": labelPr };
+const commands: Record<string, () => void> = { check, sync, "label-pr": labelPr };
 if (!commands[command]) {
-  console.error("Usage: node scripts/labels.mjs check | sync [--dry-run] [--prune] | label-pr <number> [--dry-run]");
+  console.error("Usage: node scripts/labels.ts check | sync [--dry-run] [--prune] | label-pr <number> [--dry-run]");
   process.exit(2);
 }
 if (command !== "check" && !repo) {

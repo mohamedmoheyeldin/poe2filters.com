@@ -40,7 +40,7 @@ flowchart LR
 | `ui/` | The desktop app's screens | Plain HTML, CSS and JS, no bundler |
 | `design/` | Design tokens shared by the site and the app | |
 | `quality/` | Accessibility, keyboard, end-to-end and Lighthouse checks. [quality/README.md](https://github.com/mohamedmoheyeldin/poe2filters.com/blob/dev/quality/README.md) | Playwright |
-| `scripts/` | Changelog, release, version and spelling tools | Node.js |
+| `scripts/` | Changelog, release, version and spelling tools | TypeScript, run by Node.js as it is |
 | `docs/` | Plans, decisions, setup and release docs | |
 | `src-tauri/adaptive/`, `data/adaptive/` | The Adaptive Filtering engine and its data. **Proprietary, not open to contributions.** | |
 

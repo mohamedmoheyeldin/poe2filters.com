@@ -1,7 +1,8 @@
 // Builds the browser code before `wrangler dev` / `wrangler deploy` ("build" in wrangler.jsonc):
 //   - src/editor -> public/editor.js (esbuild), and the tab bar + filter card into public/editor.html
+//   - src/browser -> public/dashboard.js and public/footer-updates.js, for the pages outside React
 //   - ../web (React + Untitled UI) -> public/app/ (Vite), when its packages are installed
-//   - the pre-built pages (scripts/prerender.mjs): plain HTML served without the Worker
+//   - the pre-built pages (scripts/prerender.ts): plain HTML served without the Worker
 import { build } from "esbuild";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -15,6 +16,18 @@ await build({
   format: "esm",
   target: "es2022",
   outfile: "public/editor.js",
+  legalComments: "none",
+  logLevel: "warning",
+});
+
+// Plain scripts (no module): dashboard.html and editor.html load them with "defer".
+await build({
+  entryPoints: ["src/browser/dashboard.ts", "src/browser/footer-updates.ts"],
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2022",
+  outdir: "public",
   legalComments: "none",
   logLevel: "warning",
 });
@@ -34,6 +47,6 @@ if (existsSync("../web/node_modules/.bin") && !process.env.SKIP_WEB_BUILD) {
 
 // The Adaptive Filtering data pack the desktop app downloads (signed in the deploy job).
 // Sub-scripts run with the same Node that runs this one, not whichever "node" is first on PATH.
-execFileSync(process.execPath, ["../scripts/adaptive-pack.mjs", "build"], { stdio: "inherit" });
+execFileSync(process.execPath, ["../scripts/adaptive-pack.ts", "build"], { stdio: "inherit" });
 
-execFileSync(process.execPath, ["scripts/prerender.mjs"], { stdio: "inherit" });
+execFileSync(process.execPath, ["scripts/prerender.ts"], { stdio: "inherit" });

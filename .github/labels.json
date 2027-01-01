@@ -1,6 +1,6 @@
 {
   "about": [
-    "Every label of this repository. GitHub is kept the same as this file by scripts/labels.mjs",
+    "Every label of this repository. GitHub is kept the same as this file by scripts/labels.ts",
     "(workflow: .github/workflows/labels.yml). How the labels are used: docs/LABELS.md.",
     "aliases = old names, renamed to the new one. paths / branch / base / title = when the label is",
     "put on a pull request by itself (a path starting with ! is a file that doesn't count).",

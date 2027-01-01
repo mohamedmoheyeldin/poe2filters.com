@@ -99,7 +99,7 @@ jobs:
             local name="$1" pattern="$2"
             if echo "$files" | grep -qE "$pattern"; then echo "$name=true"; else echo "$name=false"; fi >> "$GITHUB_OUTPUT"
           }
-          changed app     '^(src-tauri/|ui/|package\.json$|package-lock\.json$|scripts/check-versions\.mjs$|cloud/src/shared/app-releases\.ts$|\.github/workflows/ci\.yml$)'
+          changed app     '^(src-tauri/|ui/|package\.json$|package-lock\.json$|scripts/check-versions\.ts$|cloud/src/shared/app-releases\.ts$|\.github/workflows/ci\.yml$)'
           changed website '^(cloud/|web/|design/|scripts/|data/|docs/CHANGELOG\.md$|\.github/workflows/ci\.yml$)'
           changed quality '^(cloud/|web/|design/|quality/|\.github/workflows/ci\.yml$)'
           cat "$GITHUB_OUTPUT"
@@ -112,9 +112,9 @@ jobs:
         with:
           node-version: lts/*
       - name: US English in everything we write (color, center, license...)
-        run: node scripts/us-english.mjs
+        run: node scripts/us-english.ts
       - name: Changelog is well formed and its generated files are current
-        run: node scripts/changelog.mjs check
+        run: node scripts/changelog.ts check
       - name: The pull request adds to the changelog (or says "No user-facing change")
         if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
         env:
@@ -126,11 +126,11 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE"
           PR_BODY="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.body // ""' || true)"
           export PR_BODY
-          node scripts/changelog.mjs check --base FETCH_HEAD
+          node scripts/changelog.ts check --base FETCH_HEAD
       - name: Release name matches everywhere (players only see "Beta V1", never the build number)
-        run: node scripts/check-versions.mjs
+        run: node scripts/check-versions.ts
       - name: Design tokens are built and pass contrast
-        run: node design/build-tokens.mjs --check
+        run: node design/build-tokens.ts --check
       # gitleaks, on every commit ever made and on the files as they are now. Settings: .gitleaks.toml.
       - name: Secret scan tool (checksum verified)
         run: |
@@ -188,7 +188,7 @@ jobs:
         if: env.RUN == 'true'
         working-directory: web
         run: node node_modules/typescript/bin/tsc -b
-      - name: Typecheck (Worker and editor)
+      - name: Typecheck (Worker, editor and scripts)
         if: env.RUN == 'true'
         working-directory: cloud
         run: npm run typecheck
@@ -196,16 +196,16 @@ jobs:
       - name: Pre-built page settings are up to date
         if: env.RUN == 'true'
         working-directory: cloud
-        run: node scripts/prerender.mjs --check
+        run: node scripts/prerender.ts --check
       - name: Sound library files are all present
         if: env.RUN == 'true'
         working-directory: cloud
-        run: node scripts/check-sounds.mjs
+        run: node scripts/check-sounds.ts
       # The preview's ground pictures are painted from src/filter/ground.ts ahead of time.
       - name: Ground pictures match ground.ts
         if: env.RUN == 'true'
         working-directory: cloud
-        run: node scripts/ground-textures.mjs --check
+        run: node scripts/ground-textures.ts --check
       # The Worker tests read the built React pages (/privacy, /terms, /contact) from public/app.
       - name: Build the website pages
         id: build
@@ -383,10 +383,14 @@ jobs:
           (cd quality && npm ci --ignore-scripts --no-audit --no-fund) &
           wait
           test -d cloud/node_modules/wrangler && test -d web/node_modules/vite && test -d quality/node_modules/@playwright/test
+      - name: Typecheck (the quality checks)
+        if: env.RUN == 'true'
+        working-directory: quality
+        run: node ../cloud/node_modules/typescript/bin/tsc -p .
       - name: Build the site
         if: env.RUN == 'true'
         working-directory: cloud
-        run: node scripts/build-editor.mjs
+        run: node scripts/build-editor.ts
       - name: Browser for the checks
         if: env.RUN == 'true'
         working-directory: quality
@@ -396,11 +400,11 @@ jobs:
         if: env.RUN == 'true'
         working-directory: quality
         env:
-          # The build asks GitHub for the newest app release (cloud/scripts/prerender.mjs). Without
+          # The build asks GitHub for the newest app release (cloud/scripts/prerender.ts). Without
           # the token GitHub sometimes refuses shared runners, and the Desktop app page test fails.
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          nohup node local-site.mjs > "$RUNNER_TEMP/site.log" 2>&1 &
+          nohup node local-site.ts > "$RUNNER_TEMP/site.log" 2>&1 &
           for i in $(seq 1 90); do grep -q "Local site ready" "$RUNNER_TEMP/site.log" && exit 0; sleep 2; done
           tail -50 "$RUNNER_TEMP/site.log"; echo "::error::The local site did not start"; exit 1
       - name: Accessibility and keyboard
@@ -589,7 +593,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           CAN_COMMENT: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
           RESULTS: ${{ toJSON(needs) }}
-        run: node scripts/quality-report.mjs report-input
+        run: node scripts/quality-report.ts report-input
 
   # ── Stage 5: deploy ─────────────────────────────────────────────────────────────────────────
   # The website goes to https://poe2filters.com on a push to main that changed it, or a cloud-v*
@@ -639,32 +643,32 @@ jobs:
         id: before
         if: steps.creds.outputs.ok == 'true'
         run: |
-          prev=$(node node_modules/wrangler/bin/wrangler.js deployments status --json 2>/dev/null | node ../scripts/deploy-check.mjs live-version || true)
+          prev=$(node node_modules/wrangler/bin/wrangler.js deployments status --json 2>/dev/null | node ../scripts/deploy-check.ts live-version || true)
           echo "version=$prev" >> "$GITHUB_OUTPUT"
           echo "::notice::Live before this deploy: ${prev:-none}"
       - name: Apply D1 migrations
         if: steps.creds.outputs.ok == 'true'
         run: node node_modules/wrangler/bin/wrangler.js d1 migrations apply DB --remote
-      # wrangler's build step also pre-builds the pages (scripts/prerender.mjs), which asks GitHub
+      # wrangler's build step also pre-builds the pages (scripts/prerender.ts), which asks GitHub
       # for the newest app release: the token keeps that from being rate limited on shared runners.
       - name: Deploy
         if: steps.creds.outputs.ok == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          # Signs the Adaptive Filtering data pack (scripts/adaptive-pack.mjs) with the key that
+          # Signs the Adaptive Filtering data pack (scripts/adaptive-pack.ts) with the key that
           # signs app updates. Without it the pack is published unsigned and the app ignores it.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: node node_modules/wrangler/bin/wrangler.js deploy
-      # Opens the pages and API answers players need most (scripts/deploy-check.mjs). Exit 2 means the
+      # Opens the pages and API answers players need most (scripts/deploy-check.ts). Exit 2 means the
       # free plan's daily requests are used up: not this version's fault, so it only warns.
       - name: Check the live site
         id: check
         if: steps.creds.outputs.ok == 'true'
         run: |
-          now=$(node node_modules/wrangler/bin/wrangler.js deployments status --json 2>/dev/null | node ../scripts/deploy-check.mjs live-version || true)
+          now=$(node node_modules/wrangler/bin/wrangler.js deployments status --json 2>/dev/null | node ../scripts/deploy-check.ts live-version || true)
           set +e
-          node ../scripts/deploy-check.mjs check --expect-version "$now"
+          node ../scripts/deploy-check.ts check --expect-version "$now"
           code=$?
           set -e
           if [ "$code" = "2" ]; then exit 0; fi
@@ -679,4 +683,4 @@ jobs:
           node node_modules/wrangler/bin/wrangler.js rollback "$PREV" --message "After-deploy check failed (run $GITHUB_RUN_ID)" --yes
           echo "### Rolled back to \`$PREV\`" >> "$GITHUB_STEP_SUMMARY"
           echo "::error::The after-deploy check failed, so poe2filters.com was rolled back to version $PREV."
-          node ../scripts/deploy-check.mjs check --expect-version "$PREV" || true
+          node ../scripts/deploy-check.ts check --expect-version "$PREV" || true

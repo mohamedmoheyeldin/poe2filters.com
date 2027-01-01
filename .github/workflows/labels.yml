@@ -16,7 +16,7 @@ name: Labels
 on:
   push:
     branches: [dev]
-    paths: ['.github/labels.json', 'scripts/labels.mjs', '.github/workflows/labels.yml']
+    paths: ['.github/labels.json', 'scripts/labels.ts', '.github/workflows/labels.yml']
   pull_request:
     branches: [dev]
     types: [opened, reopened, synchronize, edited]
@@ -43,12 +43,12 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             .github/labels.json
-            scripts/labels.mjs
+            scripts/labels.ts
           sparse-checkout-cone-mode: false
       - name: Make GitHub's labels the same as .github/labels.json
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/labels.mjs sync
+        run: node scripts/labels.ts sync
 
   label:
     name: Label pull request
@@ -73,10 +73,13 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             .github/labels.json
-            scripts/labels.mjs
+            scripts/labels.ts
           sparse-checkout-cone-mode: false
       - name: Add the labels that fit the changed files, branch and title
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: node scripts/labels.mjs label-pr "$PR_NUMBER"
+        run: |
+          # The base branch has no TypeScript copy only on the pull request that adds it.
+          [ -f scripts/labels.ts ] || { echo "::notice::scripts/labels.ts isn't on the base branch yet: no labels added."; exit 0; }
+          node scripts/labels.ts label-pr "$PR_NUMBER"

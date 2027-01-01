@@ -3,4 +3,6 @@
 worker-configuration.d.ts
 .testers.local
 public/editor.js
+public/dashboard.js
+public/footer-updates.js
 public/app/

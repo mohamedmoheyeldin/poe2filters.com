@@ -12,8 +12,8 @@
 // Cloud's API, and the results of the jobs before it. Nothing here can fail a pull request: when
 // a number can't be read the report says "n/a" and the job still passes.
 //
-//   node scripts/quality-report.mjs <folder with the downloaded totals>
-//   node scripts/quality-report.mjs --demo        prints a sample report (no network)
+//   node scripts/quality-report.ts <folder with the downloaded totals>
+//   node scripts/quality-report.ts --demo        prints a sample report (no network)
 
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,39 +27,52 @@ const inputDir = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'repo
 
 // ── Small helpers ───────────────────────────────────────────────────────────────────────────
 
-const num = (v) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
-const pct = (v, digits = 1) => (num(v) === null ? 'n/a' : `${num(v).toFixed(digits)}%`);
-const count = (v) => (num(v) === null ? 'n/a' : num(v).toLocaleString('en-US'));
+/** A number as the APIs give it: a number, text, or missing. */
+type Num = number | string | null | undefined;
+type Measures = Record<string, string | undefined>;
+interface Condition { status: string; metricKey: string; comparator?: string; errorThreshold?: string; actualValue?: string }
+interface Gate { status: string; conditions?: Condition[] }
+interface Sonar { gate: Gate | null; fresh: Measures; issues: { total: number; severities: Record<string, number> } | null; whole: Measures }
+type SonarState = keyof typeof WHY_NO_NUMBERS | 'ready' | 'unreadable';
+interface Job { result?: string; outputs?: Record<string, string> }
+type Results = Record<string, Job | undefined>;
+interface Totals { passed: number; failed: number; skipped: number; flaky?: number }
+interface ReportData { results: Results; sonar: Sonar | null; sonarState: SonarState; pr: string | number | undefined; sha: string; runUrl: string }
+
+const num = (v: Num) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
+const pct = (v: Num, digits = 1) => num(v)?.toFixed(digits).concat('%') ?? 'n/a';
+const count = (v: Num) => num(v)?.toLocaleString('en-US') ?? 'n/a';
 /** Text from sonarcloud.io goes into Markdown, so only plain words and numbers get through. */
-const plain = (v) => String(v ?? '').replace(/[^\w .%-]/g, '').slice(0, 60);
+const plain = (v: unknown) => String(v ?? '').replace(/[^\w .%-]/g, '').slice(0, 60);
 
 /** A ten-step bar that reads the same in light and dark mode: ████████░░ */
-function bar(percent) {
-  if (num(percent) === null) return '';
-  const filled = Math.max(0, Math.min(10, Math.round(num(percent) / 10)));
+function bar(percent: Num) {
+  const n = num(percent);
+  if (n === null) return '';
+  const filled = Math.max(0, Math.min(10, Math.round(n / 10)));
   return `\`${'█'.repeat(filled)}${'░'.repeat(10 - filled)}\``;
 }
 
 /** SonarQube ratings are 1 (best) to 5. */
-function rating(v) {
+function rating(v: Num) {
   const n = num(v);
   if (n === null) return '⚪ n/a';
   const i = Math.max(1, Math.min(5, Math.round(n)));
   return `${['', '🟢', '🟢', '🟡', '🟠', '🔴'][i]} **${' ABCDE'[i]}**`;
 }
 
-function readJson(...path) {
+function readJson<T>(...path: string[]): T | null {
   const file = join(...path);
   if (!existsSync(file)) return null;
   try {
-    return JSON.parse(readFileSync(file, 'utf8'));
+    return JSON.parse(readFileSync(file, 'utf8')) as T;
   } catch {
     return null;
   }
 }
 
 /** Line coverage from an lcov file: lines hit / lines found. */
-function lcovLines(...path) {
+function lcovLines(...path: string[]) {
   const file = join(...path);
   if (!existsSync(file)) return null;
   let found = 0;
@@ -73,51 +86,52 @@ function lcovLines(...path) {
 
 // ── SonarQube Cloud ─────────────────────────────────────────────────────────────────────────
 
-async function sonarGet(path, params) {
+async function sonarGet<T>(path: string, params: Record<string, string | number | undefined>): Promise<T> {
   const url = new URL(path, SONAR);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
-  const headers = env.SONAR_TOKEN ? { Authorization: `Bearer ${env.SONAR_TOKEN}` } : {};
+  const headers: Record<string, string> = env.SONAR_TOKEN ? { Authorization: `Bearer ${env.SONAR_TOKEN}` } : {};
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`${url.pathname} answered ${res.status}`);
-  return res.json();
+  return (await res.json()) as T;
 }
 
 /** The scan only uploads; the numbers exist once sonarcloud.io has finished its own task. */
-async function waitForAnalysis(taskId, triesLeft = 36) {
+async function waitForAnalysis(taskId: string | undefined, triesLeft = 36): Promise<string> {
   if (!taskId) return 'unknown';
   if (triesLeft <= 0) return 'timeout';
   try {
-    const { task } = await sonarGet('/api/ce/task', { id: taskId });
-    if (['SUCCESS', 'FAILED', 'CANCELED'].includes(task?.status)) return task.status;
+    const { task } = await sonarGet<{ task?: { status: string } }>('/api/ce/task', { id: taskId });
+    if (task && ['SUCCESS', 'FAILED', 'CANCELED'].includes(task.status)) return task.status;
   } catch (err) {
-    console.log(`Waiting for the analysis: ${err.message}`);
+    console.log(`Waiting for the analysis: ${(err as Error).message}`);
   }
   await new Promise((r) => setTimeout(r, 5000));
   return waitForAnalysis(taskId, triesLeft - 1);
 }
 
 /** { metric: value } from a measures answer, whichever of the three shapes the API used. */
-function measures(answer) {
-  const out = {};
+interface MeasuresAnswer { component?: { measures?: { metric: string; value?: string; period?: { value?: string }; periods?: { value?: string }[] }[] } }
+function measures(answer: MeasuresAnswer | null) {
+  const out: Measures = {};
   for (const m of answer?.component?.measures ?? []) {
     out[m.metric] = m.value ?? m.period?.value ?? m.periods?.[0]?.value;
   }
   return out;
 }
 
-async function readSonar(pr) {
-  const safe = async (label, call) => {
+async function readSonar(pr: string | undefined): Promise<Sonar> {
+  const safe = async <T>(label: string, call: () => Promise<T>) => {
     try {
       return await call();
     } catch (err) {
-      console.log(`SonarQube Cloud, ${label}: ${err.message}`);
+      console.log(`SonarQube Cloud, ${label}: ${(err as Error).message}`);
       return null;
     }
   };
   const [gate, fresh, issues, whole] = await Promise.all([
-    safe('quality gate', () => sonarGet('/api/qualitygates/project_status', { projectKey: PROJECT, pullRequest: pr })),
+    safe('quality gate', () => sonarGet<{ projectStatus?: Gate }>('/api/qualitygates/project_status', { projectKey: PROJECT, pullRequest: pr })),
     safe('new code', () =>
-      sonarGet('/api/measures/component', {
+      sonarGet<MeasuresAnswer>('/api/measures/component', {
         component: PROJECT,
         pullRequest: pr,
         metricKeys:
@@ -125,17 +139,17 @@ async function readSonar(pr) {
       }),
     ),
     safe('issues', () =>
-      sonarGet('/api/issues/search', { componentKeys: PROJECT, pullRequest: pr, resolved: 'false', facets: 'severities', ps: 1 }),
+      sonarGet<{ total?: number; paging?: { total?: number }; facets?: { property: string; values?: { val: string; count: number }[] }[] }>('/api/issues/search', { componentKeys: PROJECT, pullRequest: pr, resolved: 'false', facets: 'severities', ps: 1 }),
     ),
     safe('whole project', () =>
-      sonarGet('/api/measures/component', {
+      sonarGet<MeasuresAnswer>('/api/measures/component', {
         component: PROJECT,
         metricKeys:
           'alert_status,coverage,duplicated_lines_density,bugs,vulnerabilities,code_smells,security_hotspots,reliability_rating,security_rating,sqale_rating,ncloc',
       }),
     ),
   ]);
-  const severities = {};
+  const severities: Record<string, number> = {};
   for (const v of issues?.facets?.find((f) => f.property === 'severities')?.values ?? []) severities[v.val] = v.count;
   return {
     gate: gate?.projectStatus ?? null,
@@ -145,7 +159,8 @@ async function readSonar(pr) {
   };
 }
 
-const CONDITION_NAMES = {
+type Kind = 'rating' | 'percent' | 'count';
+const CONDITION_NAMES: Record<string, [name: string, kind: Kind]> = {
   new_reliability_rating: ['Reliability rating', 'rating'],
   new_security_rating: ['Security rating', 'rating'],
   new_maintainability_rating: ['Maintainability rating', 'rating'],
@@ -155,10 +170,10 @@ const CONDITION_NAMES = {
   new_violations: ['New issues', 'count'],
 };
 
-const SHOW = { rating, percent: (v) => pct(v), count };
-const MARK = { OK: '✅', ERROR: '❌' };
-const GATE = { OK: '✅ **Passed**', ERROR: '❌ **Failed**' };
-const PROJECT_GATE = { OK: '✅ Passed', ERROR: '❌ Failed' };
+const SHOW: Record<Kind, (v: Num) => string> = { rating, percent: (v) => pct(v), count };
+const MARK: Record<string, string> = { OK: '✅', ERROR: '❌' };
+const GATE: Record<string, string> = { OK: '✅ **Passed**', ERROR: '❌ **Failed**' };
+const PROJECT_GATE: Record<string, string> = { OK: '✅ Passed', ERROR: '❌ Failed' };
 const WHY_NO_NUMBERS = {
   'no-token': 'The scan needs a secret that this pull request may not read (pull requests from forks and from Dependabot), so it was skipped.',
   skipped: 'The scan did not run for this commit.',
@@ -166,8 +181,8 @@ const WHY_NO_NUMBERS = {
   timeout: 'sonarcloud.io was still working on the analysis when this report was written. The numbers are on its own page.',
 };
 
-function conditionRow(c) {
-  const [name, kind] = CONDITION_NAMES[c.metricKey] ?? [plain(String(c.metricKey).replace(/^new_/, '').replaceAll('_', ' ')), 'count'];
+function conditionRow(c: Condition) {
+  const [name, kind]: [string, Kind] = CONDITION_NAMES[c.metricKey] ?? [plain(String(c.metricKey).replace(/^new_/, '').replaceAll('_', ' ')), 'count'];
   const show = SHOW[kind];
   let need = '';
   if (c.errorThreshold !== undefined) {
@@ -178,39 +193,40 @@ function conditionRow(c) {
   return `| ${MARK[c.status] ?? '⚪'} ${name} | ${actual} | ${need} |`;
 }
 
-function gateCell(gate) {
+function gateCell(gate: Gate | null) {
   if (!gate) return '⚪ n/a';
   return GATE[gate.status] ?? `⚪ ${plain(gate.status)}`;
 }
 
 /** "**19** · 🟠 3 high · 🟡 13 medium" */
-function issuesCell(sonar) {
+function issuesCell(sonar: Sonar) {
   const sev = sonar.issues?.severities ?? {};
-  const parts = [
+  const all: [dot: string, name: string, n: number | undefined][] = [
     ['🔴', 'blocker', sev.BLOCKER],
     ['🟠', 'high', sev.CRITICAL],
     ['🟡', 'medium', sev.MAJOR],
     ['🔵', 'low', sev.MINOR],
     ['⚪', 'info', sev.INFO],
-  ]
+  ];
+  const parts = all
     .filter(([, , n]) => num(n))
     .map(([dot, name, n]) => `${dot} ${count(n)} ${name}`);
   const total = num(sonar.issues?.total) ?? num(sonar.fresh.new_violations);
   return [`**${count(total)}**`, ...parts].join(' · ');
 }
 
-function coverageCell(fresh) {
+function coverageCell(fresh: Measures) {
   const toCover = num(fresh.new_lines_to_cover);
   if (!toCover) return 'no new lines that tests can reach';
   return `${bar(fresh.new_coverage)} **${pct(fresh.new_coverage)}** of ${count(toCover)} new lines that tests can reach`;
 }
 
-function duplicationCell(fresh) {
+function duplicationCell(fresh: Measures) {
   if (!num(fresh.new_lines)) return 'no new code to measure';
   return `**${pct(fresh.new_duplicated_lines_density)}** of ${count(fresh.new_lines)} new lines`;
 }
 
-function conditionLines(gate) {
+function conditionLines(gate: Gate | null) {
   if (!gate?.conditions?.length) return [];
   return [
     '<details><summary>What the quality gate asks for</summary>',
@@ -224,7 +240,7 @@ function conditionLines(gate) {
   ];
 }
 
-function wholeProjectLines(w) {
+function wholeProjectLines(w: Measures) {
   if (!Object.keys(w).length) return [];
   const coverage = num(w.coverage) === null ? 'n/a' : `${bar(w.coverage)} ${pct(w.coverage)}`;
   const totals = [
@@ -239,7 +255,7 @@ function wholeProjectLines(w) {
     '',
     '| Quality gate | Security | Reliability | Maintainability | Coverage | Duplication |',
     '|:--:|:--:|:--:|:--:|:--:|:--:|',
-    `| ${PROJECT_GATE[w.alert_status] ?? '⚪ n/a'} | ${rating(w.security_rating)} | ${rating(w.reliability_rating)} | ${rating(w.sqale_rating)} | ${coverage} | ${pct(w.duplicated_lines_density)} |`,
+    `| ${PROJECT_GATE[w.alert_status ?? ''] ?? '⚪ n/a'} | ${rating(w.security_rating)} | ${rating(w.reliability_rating)} | ${rating(w.sqale_rating)} | ${coverage} | ${pct(w.duplicated_lines_density)} |`,
     '',
     totals,
     '',
@@ -248,11 +264,11 @@ function wholeProjectLines(w) {
   ];
 }
 
-function sonarSection(sonar, state, pr) {
+function sonarSection(sonar: Sonar | null, state: SonarState, pr: string | number | undefined) {
   const link = `${SONAR}/summary/new_code?id=${PROJECT}&pullRequest=${pr}`;
   const lines = ['### Code quality', ''];
   if (state !== 'ready' || !sonar) {
-    const why = WHY_NO_NUMBERS[state] ?? 'The numbers could not be read from sonarcloud.io.';
+    const why = (WHY_NO_NUMBERS as Record<string, string>)[state] ?? 'The numbers could not be read from sonarcloud.io.';
     lines.push(`> ⚪ ${why} [Open SonarQube Cloud](${link})`, '');
     return { lines, failed: false };
   }
@@ -279,27 +295,28 @@ function sonarSection(sonar, state, pr) {
 
 // ── Tests ───────────────────────────────────────────────────────────────────────────────────
 
-const RESULT = {
+const RESULT: Record<string, string> = {
   success: '✅ Passed',
   failure: '❌ Failed',
   cancelled: '⚪ Canceled', // GitHub's own spelling: us-english-ok
   skipped: '➖ Not needed',
 };
 
-function vitestTotals(dir) {
-  const r = readJson(inputDir, dir, 'results.json');
+function vitestTotals(dir: string): Totals | null {
+  const r = readJson<{ numPassedTests: number; numFailedTests: number; numPendingTests?: number; numTodoTests?: number }>(inputDir, dir, 'results.json');
   if (!r) return null;
   return { passed: r.numPassedTests, failed: r.numFailedTests, skipped: (r.numPendingTests ?? 0) + (r.numTodoTests ?? 0) };
 }
 
-function playwrightTotals(dir) {
-  const s = readJson(inputDir, dir, 'totals.json')?.stats;
+function playwrightTotals(dir: string): Totals | null {
+  const s = readJson<{ stats?: { expected?: number; flaky?: number; unexpected?: number; skipped?: number } }>(inputDir, dir, 'totals.json')?.stats;
   if (!s) return null;
   return { passed: (s.expected ?? 0) + (s.flaky ?? 0), failed: s.unexpected ?? 0, skipped: s.skipped ?? 0, flaky: s.flaky ?? 0 };
 }
 
-function stageRow(name, result, totals, coverage, whySkipped) {
-  let text = RESULT[result] ?? '⚪ n/a';
+type Stage = [name: string, result: string | undefined, totals: Totals | null, coverage: number | null, whySkipped: string];
+function stageRow(...[name, result, totals, coverage, whySkipped]: Stage) {
+  let text = RESULT[result ?? ''] ?? '⚪ n/a';
   if (result === 'skipped' && whySkipped && name !== 'Quick checks') text += ` <sub>(${whySkipped})</sub>`;
   let passed = '';
   if (totals) passed = count(totals.passed);
@@ -312,14 +329,14 @@ function stageRow(name, result, totals, coverage, whySkipped) {
 
 // "Cloud tests" and "Site quality" each run two rounds in one job; the job reports how each
 // round ended (success, failure or skipped). Without that, the job's own result stands for both.
-function part(job, key) {
+function part(job: Job | undefined, key: string) {
   const own = job?.outputs?.[key];
   if (own) return own;
   return job?.result === 'success' ? 'skipped' : job?.result;
 }
 
-function testSection(results) {
-  const stages = [
+function testSection(results: Results) {
+  const stages: Stage[] = [
     ['Quick checks', results.quick?.result, null, null, 'spelling, changelog, release names, design tokens'],
     ['Web page tests', part(results.cloud, 'web'), vitestTotals('coverage-web'), lcovLines(inputDir, 'coverage-web', 'lcov.info'), 'no website changes'],
     ['Worker tests', part(results.cloud, 'worker'), vitestTotals('coverage-cloud'), lcovLines(inputDir, 'coverage-cloud', 'lcov.info'), 'no website changes'],
@@ -335,7 +352,7 @@ function testSection(results) {
 
 // ── The report ──────────────────────────────────────────────────────────────────────────────
 
-function build({ results, sonar, sonarState, pr, sha, runUrl }) {
+function build({ results, sonar, sonarState, pr, sha, runUrl }: ReportData) {
   const tests = testSection(results);
   const quality = sonarSection(sonar, sonarState, pr);
   const failed = tests.failed || quality.failed;
@@ -354,7 +371,7 @@ function build({ results, sonar, sonarState, pr, sha, runUrl }) {
   ].join('\n');
 }
 
-async function github(method, path, body) {
+async function github<T>(method: string, path: string, body?: object): Promise<T> {
   const res = await fetch(`${env.GITHUB_API_URL ?? 'https://api.github.com'}${path}`, {
     method,
     headers: {
@@ -367,13 +384,14 @@ async function github(method, path, body) {
     signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`GitHub ${method} ${path} answered ${res.status}`);
-  return res.json();
+  return (await res.json()) as T;
 }
 
-async function postComment(repo, pr, body) {
-  let mine = null;
+interface Comment { id: number; body?: string; user?: { type?: string } }
+async function postComment(repo: string, pr: string, body: string) {
+  let mine: Comment | null = null;
   for (let page = 1; page <= 10 && !mine; page++) {
-    const comments = await github('GET', `/repos/${repo}/issues/${pr}/comments?per_page=100&page=${page}`);
+    const comments = await github<Comment[]>('GET', `/repos/${repo}/issues/${pr}/comments?per_page=100&page=${page}`);
     mine = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(MARKER)) ?? null;
     if (comments.length < 100) break;
   }
@@ -382,7 +400,7 @@ async function postComment(repo, pr, body) {
   console.log(mine ? 'Updated the report comment.' : 'Posted the report comment.');
 }
 
-function demoData() {
+function demoData(): ReportData {
   return {
     results: { quick: { result: 'success' }, cloud: { result: 'success', outputs: { web: 'success', worker: 'success' } }, app: { result: 'skipped' }, site: { result: 'success', outputs: { a11y: 'success', e2e: 'success' } } },
     sonarState: 'ready',
@@ -408,7 +426,7 @@ function demoData() {
 }
 
 /** The numbers from sonarcloud.io, and why they are missing when they are. */
-async function sonarForReport(results, pr) {
+async function sonarForReport(results: Results, pr: string | undefined): Promise<Pick<ReportData, 'sonar' | 'sonarState'>> {
   const scan = results.sonar?.result;
   if (scan === 'failure') return { sonar: null, sonarState: 'failed' };
   if (scan !== 'success') return { sonar: null, sonarState: 'skipped' };
@@ -421,7 +439,7 @@ async function sonarForReport(results, pr) {
   return { sonar, sonarState: readable ? 'ready' : 'unreadable' };
 }
 
-function earlierResults() {
+function earlierResults(): Results {
   try {
     return JSON.parse(env.RESULTS || '{}');
   } catch {
@@ -459,5 +477,5 @@ try {
   await main();
 } catch (err) {
   // The report is information only: it never fails the pull request.
-  console.log(`::warning::The quality report could not be written: ${err.message}`);
+  console.log(`::warning::The quality report could not be written: ${(err as Error).message}`);
 }

@@ -3,7 +3,7 @@
 // The release workflow runs this after the installers are code-signed and signed again for the
 // updater, because code signing changes the files and so their updater signatures.
 //
-//   node scripts/windows-latest-json.mjs <latest.json> <assets.json> <installers dir>
+//   node scripts/windows-latest-json.ts <latest.json> <assets.json> <installers dir>
 //
 // assets.json maps each release file name to its download URL.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { join } from "node:path";
 
 const [latestPath, assetsPath, dir] = process.argv.slice(2);
 if (!latestPath || !assetsPath || !dir) {
-  console.error("usage: windows-latest-json.mjs <latest.json> <assets.json> <installers dir>");
+  console.error("usage: windows-latest-json.ts <latest.json> <assets.json> <installers dir>");
   process.exit(2);
 }
 
@@ -19,7 +19,7 @@ const latest = JSON.parse(readFileSync(latestPath, "utf8"));
 const assets = JSON.parse(readFileSync(assetsPath, "utf8"));
 const files = readdirSync(dir);
 
-function entry(suffix) {
+function entry(suffix: string) {
   const name = files.find((f) => f.endsWith(suffix));
   if (!name) throw new Error(`No Windows installer ending in ${suffix} in ${dir}`);
   if (!files.includes(`${name}.sig`)) throw new Error(`No updater signature for ${name}`);

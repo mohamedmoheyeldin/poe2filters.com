@@ -1,0 +1,13 @@
+{
+  // The repository's own tools (scripts/, design/). Node runs these files as they are (it drops the
+  // types itself), so only syntax that can simply be dropped is allowed (erasableSyntaxOnly).
+  // Checked by "npm run typecheck" in cloud/, which has the packages.
+  "compilerOptions": {
+    "target": "es2024", "module": "nodenext", "moduleResolution": "nodenext",
+    "lib": ["es2024", "dom", "dom.iterable"], "types": ["node"],
+    "strict": true, "noEmit": true, "skipLibCheck": true, "noUnusedLocals": true,
+    "allowImportingTsExtensions": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true,
+    "typeRoots": ["../cloud/node_modules/@types"]
+  },
+  "include": [".", "../design"]
+}

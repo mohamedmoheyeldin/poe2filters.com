@@ -2,7 +2,7 @@
 /**
  * Checks poe2filters.com's own item dictionary against Grinding Gear Games' item lists.
  *
- *   node scripts/check-item-names.mjs [static.json] [items.json]
+ *   node scripts/check-item-names.ts [static.json] [items.json]
  *
  * With no files, it downloads the two public lists from pathofexile.com (trade2 data/static and
  * data/items). Cloud build machines can't reach that site, so run it on a PC, or pass saved copies.
@@ -27,15 +27,18 @@ const SOURCES = {
   items: "https://www.pathofexile.com/api/trade2/data/items",
 };
 
-async function load(file, url) {
+/** The two public lists, as far as this script reads them. */
+interface GameList { result?: { id?: string; label?: string; entries?: { id?: string; text?: string; type?: string }[] }[] }
+
+async function load(file: string | undefined, url: string): Promise<GameList> {
   if (file) return JSON.parse(readFileSync(file, "utf8").replace(/^﻿/, ""));
   const r = await fetch(url, { headers: { "user-agent": UA, accept: "application/json" } });
   if (!r.ok) throw new Error(`${url} answered ${r.status}`);
-  return r.json();
+  return (await r.json()) as GameList;
 }
 
 /** Our rules, bundled from the TypeScript sources so this script never drifts from them. */
-async function ownRules() {
+async function ownRules(): Promise<typeof import("../src/filter/own/rules.ts") & typeof import("../src/filter/own/dictionary.ts")> {
   const out = join(mkdtempSync(join(tmpdir(), "own-")), "own.mjs");
   await build({
     stdin: {
@@ -47,21 +50,21 @@ async function ownRules() {
   return import(pathToFileURL(out).href);
 }
 
-const quoted = (s) => [...s.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+const quoted = (s: string) => [...s.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 /** Labels and placeholders in GGG's list that aren't real items. */
-const notAnItem = (name) => /^\[DNT\]|^INCOMPLETE|^\s*$/.test(name);
+const notAnItem = (name: string) => /^\[DNT\]|^INCOMPLETE|^\s*$/.test(name);
 
 const [staticFile, itemsFile] = process.argv.slice(2);
 const [stat, items, own] = await Promise.all([load(staticFile, SOURCES.static), load(itemsFile, SOURCES.items), ownRules()]);
 
 /** Real items the trade lists leave out because they can't be traded. */
 const game = new Set(["Gold"]);
-const stackable = new Map(); // name -> GGG's group label
+const stackable = new Map<string, string>(); // name -> GGG's group label
 for (const g of stat.result ?? []) {
   for (const e of g.entries ?? []) {
     if (!e.text || notAnItem(e.text)) continue;
     game.add(e.text);
-    if (e.id && !String(e.id).startsWith("sep")) stackable.set(e.text, g.label ?? g.id);
+    if (e.id && !String(e.id).startsWith("sep")) stackable.set(e.text, g.label ?? g.id ?? "");
   }
 }
 for (const g of items.result ?? []) for (const e of g.entries ?? []) if (e.type) game.add(e.type);
@@ -69,7 +72,7 @@ const gameList = [...game];
 
 // 1. Every name our rules write must exist in the game.
 const text = own.ownBase(0);
-const missing = new Set();
+const missing = new Set<string>();
 for (const line of text.split("\n")) {
   const m = /^\s*BaseType(?:\s*(==))?\s*(\S.*)$/.exec(line);
   if (!m) continue;
@@ -81,7 +84,7 @@ for (const line of text.split("\n")) {
 
 // 2. Stackable items of the game that have no tier of ours.
 const known = own.knownNames();
-const untiered = new Map();
+const untiered = new Map<string, string[]>();
 for (const [name, label] of stackable) {
   // "Uncut Skill Gem (Level 5)", "Waystone (Tier 3)": one item of ours, ruled by its level or tier.
   const plain = name.replace(/ \((Level|Tier) \d+\)$/, "");

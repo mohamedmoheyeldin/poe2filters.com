@@ -3,7 +3,7 @@
  * Illustrations for /console: one simple drawing per screen a console player passes through, in the
  * site's palette. They are drawings, not screenshots: pathofexile.com's real pages look different
  * and may change, so the drawings show only the labels to look for.
- * Output: cloud/public/img/console/step-*.svg      node design/console-steps.mjs
+ * Output: cloud/public/img/console/step-*.svg      node design/console-steps.ts
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -13,30 +13,33 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "cloud/public/img/console");
 const W = 640, H = 400;
 const C = { bg: "#110f0d", frame: "#1c1916", bar: "#2a2622", line: "#403a33", text: "#beb29e", dim: "#8a7f70", strong: "#f4eee3", gold: "#c9a058", goldHi: "#e8c27a", ink: "#14110d", field: "#0d0b09", tv: "#0a0908", ok: "#7fbf7f" };
-const esc = (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const esc = (s: unknown) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const FONT = `font-family="Inter, system-ui, sans-serif"`;
 
-const text = (x, y, s, { size = 14, fill = C.text, weight = 400, anchor = "start", mono = false } = {}) =>
+interface TextStyle { size?: number; fill?: string; weight?: number; anchor?: string; mono?: boolean }
+interface BoxStyle { fill?: string; stroke?: string; r?: number; sw?: number }
+
+const text = (x: number, y: number, s: string, { size = 14, fill = C.text, weight = 400, anchor = "start", mono = false }: TextStyle = {}) =>
   `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight}" text-anchor="${anchor}" ${mono ? 'font-family="ui-monospace, monospace"' : FONT}>${esc(s)}</text>`;
-const rect = (x, y, w, h, { fill = C.bar, stroke = C.line, r = 6, sw = 1 } = {}) =>
+const rect = (x: number, y: number, w: number, h: number, { fill = C.bar, stroke = C.line, r = 6, sw = 1 }: BoxStyle = {}) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
-const button = (x, y, w, label, primary = false) =>
+const button = (x: number, y: number, w: number, label: string, primary = false) =>
   rect(x, y, w, 32, primary ? { fill: C.gold, stroke: C.goldHi } : { fill: C.bar, stroke: C.line }) +
   text(x + w / 2, y + 21, label, { size: 13, weight: 600, anchor: "middle", fill: primary ? C.ink : C.strong });
 /** A gold ring and arrow pointing at what to click. */
-const point = (x, y, w, h) =>
+const point = (x: number, y: number, w: number, h: number) =>
   `<rect x="${x - 5}" y="${y - 5}" width="${w + 10}" height="${h + 10}" rx="9" fill="none" stroke="${C.goldHi}" stroke-width="2.5" stroke-dasharray="6 4"/>`;
-const lines = (x, y, n, w, gap = 14) => Array.from({ length: n }, (_, i) => rect(x, y + i * gap, w * (0.55 + ((i * 37) % 45) / 100), 6, { fill: C.line, stroke: "none", r: 3 })).join("");
+const lines = (x: number, y: number, n: number, w: number, gap = 14) => Array.from({ length: n }, (_, i) => rect(x, y + i * gap, w * (0.55 + ((i * 37) % 45) / 100), 6, { fill: C.line, stroke: "none", r: 3 })).join("");
 
 /** A browser window with an address bar. */
-function browser(url, body) {
+function browser(url: string, body: string) {
   return rect(16, 16, W - 32, H - 32, { fill: C.frame, stroke: C.line, r: 12 }) +
     `<circle cx="38" cy="38" r="5" fill="${C.line}"/><circle cx="54" cy="38" r="5" fill="${C.line}"/><circle cx="70" cy="38" r="5" fill="${C.line}"/>` +
     rect(90, 26, W - 130, 24, { fill: C.field, stroke: C.line, r: 12 }) + text(106, 43, url, { size: 12, fill: C.dim }) +
     `<line x1="16" y1="60" x2="${W - 16}" y2="60" stroke="${C.line}"/>` + body;
 }
 /** A TV with the game's options. */
-function tv(body) {
+function tv(body: string) {
   return rect(24, 16, W - 48, H - 64, { fill: C.tv, stroke: C.line, r: 14, sw: 3 }) +
     `<rect x="${W / 2 - 50}" y="${H - 46}" width="100" height="8" rx="4" fill="${C.line}"/><rect x="${W / 2 - 90}" y="${H - 38}" width="180" height="6" rx="3" fill="${C.bar}"/>` + body;
 }

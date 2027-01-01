@@ -1,16 +1,18 @@
 /**
  * Renders the desktop app's screenshots for /desktop (cloud/public/img/app/*.webp) from the real
- * ui/ files, with the Tauri backend mocked by sample data. Run: node design/app-screenshots.cjs
- * (needs Playwright and Python with Pillow, which turns the PNGs into 1600px-wide webp).
+ * ui/ files, with the Tauri backend mocked by sample data. Run: node design/app-screenshots.ts
+ * (needs Playwright; its Chromium also turns the PNGs into 1600px-wide webp).
  */
-const path = require('path');
-const fs = require('fs');
-const os = require('os');
-const { execFileSync } = require('child_process');
-const { chromium } = require('playwright');
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+
+// Playwright is installed on the machine, not in a package.json here, so it is looked up at run time.
+const { chromium } = createRequire(import.meta.url)('playwright');
 // A fresh private folder each run, not a fixed name under /tmp that another program could plant files in.
 const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'app-shots-'));
-const DEST = path.join(__dirname, '..', 'cloud', 'public', 'img', 'app');
+const DEST = path.join(import.meta.dirname, '..', 'cloud', 'public', 'img', 'app');
 const now = Math.floor(Date.now()/1000);
 const view = {
   version: "0.8.0", release: "Beta V6",
@@ -52,31 +54,45 @@ const adaptive = {
 void (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1000, height: 720 }, deviceScaleFactor: 2 });
-  await p.addInitScript(([view, site, adaptive]) => {
-    const res = { load_view: view, cloud_view: null, site_browse: site, check_app_update: null, set_keep_running: view,
+  await p.addInitScript(([view, site, adaptive]: [object, { items: { source: string }[] }, object]) => {
+    const res: Record<string, unknown> = { load_view: view, cloud_view: null, site_browse: site, check_app_update: null, set_keep_running: view,
       adaptive_looks: { looks: [{ id: "ember", name: "Emberforge", description: "Warm charcoal labels with ember and gold accents. The poe2filters.com signature look.", swatch: ["#1a0f0a", "#ff962c", "#f6ce60", "#ec603a"] }, { id: "frost", name: "Frostbound", description: "Cold steel blues with ice-white text; warm amber only for the best drops.", swatch: ["#0a141e", "#8cdeff", "#ecf6ff", "#ffaa5a"] }, { id: "neon", name: "Neon Rift", description: "Violet and teal on deep indigo, bright and easy to read.", swatch: ["#0e0a20", "#ba84ff", "#46e6c8", "#ff925c"] }], classes: ["Warrior", "Mercenary", "Ranger", "Huntress", "Monk", "Witch", "Sorceress", "Druid", "Duelist", "Shadow"] },
       adaptive_view: adaptive,
       install_plan: { filters: [
         { file: "Emberforge Torch", site_name: "Emberforge Torch", installed: true },
         { file: "My Witch Leveling", site_name: "My Witch Leveling", installed: false }], remove: [] } };
-    window.__TAURI__ = { core: { invoke: async (c, a) => { if (c === "site_browse") return { items: site.items.filter((f) => f.source === a.source), more: a.source === "poe2filters" }; if (c in res) return res[c]; throw new Error("x"); } }, event: { listen: async () => () => {} }, window: { getCurrentWindow: () => ({ minimize(){}, toggleMaximize(){}, close(){}, startDragging(){}, onResized: async()=>()=>{}, isMaximized: async()=>false }) } };
+    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: async (c: string, a: { source?: string }) => { if (c === "site_browse") return { items: site.items.filter((f) => f.source === a.source), more: a.source === "poe2filters" }; if (c in res) return res[c]; throw new Error("x"); } }, event: { listen: async () => () => {} }, window: { getCurrentWindow: () => ({ minimize(){}, toggleMaximize(){}, close(){}, startDragging(){}, onResized: async()=>()=>{}, isMaximized: async()=>false }) } };
   }, [view, site, adaptive]);
-  p.on('pageerror', e => console.log('ERR', e.message));
-  await p.goto('file://' + path.join(__dirname, '..', 'ui', 'index.html'));
+  p.on('pageerror', (e: Error) => console.log('ERR', e.message));
+  await p.goto('file://' + path.join(import.meta.dirname, '..', 'ui', 'index.html'));
   await p.waitForTimeout(800);
   // No version numbers or moving embers in the pictures.
   await p.addStyleTag({ content: '#footer { visibility: hidden; } .embers { display: none; }' });
   await p.screenshot({ path: path.join(OUT, 'app-top.png') });
   for (const [sel, name, page] of [['#keep-running', 'updates', 'settings'], ['#ad-onoff', 'match', 'filters'], ['#site-grid', 'site', 'filters']]) {
     await p.click(`.nav-btn[data-go=${page}]`);
-    await p.evaluate((s) => { const e = document.querySelector(s).closest('section'); e.scrollIntoView({ block: 'start' }); const g = document.getElementById('site-grid'); if (g) g.scrollTop = 0; }, sel);
+    await p.evaluate((s: string) => { const e = document.querySelector(s)?.closest('section'); e?.scrollIntoView({ block: 'start' }); const g = document.getElementById('site-grid'); if (g) g.scrollTop = 0; }, sel);
     await p.waitForTimeout(400);
     await p.evaluate(() => { const g = document.getElementById('site-grid'); if (g) g.scrollTop = 0; });
     await p.waitForTimeout(100);
     await p.screenshot({ path: path.join(OUT, `app-${name}.png`) });
   }
-  await b.close();
+  const shrink = await b.newPage();
   for (const n of ['top', 'updates', 'match', 'site']) {
-    execFileSync('python3', ['-c', `from PIL import Image\nim = Image.open("${OUT}/app-${n}.png").convert("RGB")\nim = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)\nim.save("${DEST}/app-${n}.webp", "WEBP", quality=86)`]);
+    const png = `data:image/png;base64,${fs.readFileSync(path.join(OUT, `app-${n}.png`), 'base64')}`;
+    const webp: string = await shrink.evaluate(async (src: string) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = 1600;
+      c.height = Math.round((img.height * 1600) / img.width);
+      const g = c.getContext('2d')!;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/webp', 0.86);
+    }, png);
+    fs.writeFileSync(path.join(DEST, `app-${n}.webp`), Buffer.from(webp.split(',')[1], 'base64'));
   }
+  await b.close();
 })();

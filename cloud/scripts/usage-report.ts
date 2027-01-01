@@ -1,7 +1,7 @@
 // Runs the Cloudflare usage report (src/ops/usage-report.ts) for the "Cloudflare usage" GitHub
 // Action: .github/workflows/cloudflare-usage.yml, docs/USAGE-ALERTS.md.
 //
-//   CF_ANALYTICS_TOKEN=... CF_ACCOUNT_ID=... node scripts/usage-report.mjs
+//   CF_ANALYTICS_TOKEN=... CF_ACCOUNT_ID=... node scripts/usage-report.ts
 //
 // Writes the report to $GITHUB_STEP_SUMMARY (or prints it), adds annotations, and exits 1 when a
 // free-plan limit is at 80% or more, or when Cloudflare's numbers can't be read. Read-only.
@@ -15,7 +15,7 @@ const token = process.env.CF_ANALYTICS_TOKEN?.trim();
 const account = process.env.CF_ACCOUNT_ID?.trim();
 const summary = process.env.GITHUB_STEP_SUMMARY;
 const gh = Boolean(process.env.GITHUB_ACTIONS);
-const note = (kind, msg) => console.log(gh ? `::${kind}::${msg.replace(/\r?\n/g, " ")}` : `${kind.toUpperCase()}: ${msg}`);
+const note = (kind: "notice" | "warning" | "error", msg: string) => console.log(gh ? `::${kind}::${msg.replace(/\r?\n/g, " ")}` : `${kind.toUpperCase()}: ${msg}`);
 
 if (!token || !account) {
   const msg =
@@ -30,10 +30,10 @@ if (!/^[0-9a-f]{32}$/i.test(account)) {
 }
 
 const dir = mkdtempSync(join(tmpdir(), "usage-report-"));
-const file = join(dir, "usage-report.mjs");
+const file = join(dir, "usage-report.ts");
 try {
   await build({ entryPoints: ["src/ops/usage-report.ts"], bundle: true, format: "esm", platform: "node", target: "node20", outfile: file, logLevel: "warning" });
-  const { collect, buildReport } = await import(pathToFileURL(file).href);
+  const { collect, buildReport }: typeof import("../src/ops/usage-report.ts") = await import(pathToFileURL(file).href);
   const report = buildReport(await collect(fetch, token, account, Date.now()));
   if (summary) appendFileSync(summary, report.markdown + "\n");
   console.log(report.markdown);

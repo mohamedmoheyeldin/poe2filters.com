@@ -1,6 +1,6 @@
 /**
  * /changelog.xml: the changelog as an Atom feed, one entry per release, newest first. Built from
- * the same data as the /changelog page (docs/CHANGELOG.md through scripts/changelog.mjs), so
+ * the same data as the /changelog page (docs/CHANGELOG.md through scripts/changelog.ts), so
  * there is one changelog and nothing to keep in step by hand.
  */
 import { CHANGELOG } from "./shared/changelog-data";

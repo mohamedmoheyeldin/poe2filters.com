@@ -1,7 +1,7 @@
 /**
  * /changelog: everything that changed on the website, in the desktop app, in the filters and in
  * the Adaptive Filtering data, release by release, newest first. One source: docs/CHANGELOG.md
- * (through scripts/changelog.mjs). Each release has an anchor (#beta-v6) the app and the feed link to.
+ * (through scripts/changelog.ts). Each release has an anchor (#beta-v6) the app and the feed link to.
  * The feed is /changelog.xml.
  */
 import { Rss01 } from "@untitledui/icons";
