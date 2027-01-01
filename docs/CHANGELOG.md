@@ -15,6 +15,11 @@ How this file is written (scripts/changelog.mjs reads it; `node scripts/changelo
 
 ## Unreleased
 
+### Fixed
+
+- [Website] Every filter's own page can show up in search engines. Before, search engines saw "This filter isn't here any more" on those pages and left them out.
+- [Website] When a filter page can't load because of a connection problem or a busy moment, it says so and offers to try again, instead of saying the filter is gone.
+
 ## Beta V17 - 2026-12-30
 <!-- build: 0.17.0 -->
 
