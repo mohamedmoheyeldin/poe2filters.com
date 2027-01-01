@@ -7,7 +7,7 @@
 import { APP_RELEASES } from "./shared/app-releases";
 import { CHANGELOG } from "./shared/changelog-data";
 import type { Env } from "./types";
-import { starters } from "./community/listed";
+import { OWN_FILTER_PREFIX, starters } from "./community/listed";
 import { betaOn } from "./util/beta";
 import { faqFor } from "./shared/guide";
 import { HTML_LANG, isTranslated, LANGS, localPath, OG_LOCALE, PAGE_META, splitLang, TRANSLATED_PAGES, type Lang } from "./shared/i18n";
@@ -364,6 +364,9 @@ export function robots(env: Env, reqOrigin: string): Response {
         "User-agent: *",
         "Content-Signal: search=yes, ai-input=yes, ai-train=no",
         "Allow: /",
+        // The site's own filter pages draw themselves from these answers. Closed to crawlers, each of
+        // those pages looked like "this filter isn't here" to Google, which filed them as missing.
+        `Allow: /api/filters/${OWN_FILTER_PREFIX}`,
         "Disallow: /api/",
         "Disallow: /admin",
         "Disallow: /embed/",
