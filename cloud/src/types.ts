@@ -122,7 +122,11 @@ export interface PriceTiersMessage {
   level: number;
 }
 
-export type QueueMessage = SyncMessage | ReleasePartMessage | FileDatesMessage | RebaseMessage | MirrorMessage | PriceTiersMessage;
+export type QueueMessage = SyncMessage | ReleasePartMessage | FileDatesMessage | RebaseMessage | MirrorMessage | PriceTiersMessage | PrebuildMessage;
+
+/** Build one popular filter ahead of time after a deploy (ops/built.ts). `path` is a /api/main-filter address. */
+export interface PrebuildMessage { kind: "prebuild"; path: string }
+export const isPrebuild = (m: QueueMessage): m is PrebuildMessage => (m as PrebuildMessage).kind === "prebuild";
 
 /** Copy public API answers into the public data bucket (publicdata.ts). */
 export interface MirrorMessage { kind: "mirror"; part: "api" | "bases" | "texts" }

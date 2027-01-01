@@ -36,7 +36,7 @@ export async function releaseCheck(env: Env, deps: Deps, force = false): Promise
   await importDueSources(env, deps).catch((e) => log("sources_failed", { error: String(e) }));
   // No price source for now: removes prices left by the earlier source, once (prices/store.ts).
   await refreshPrices(env, deps).catch((e) => log("prices_failed", { error: String(e) }));
-  // GGG's list of item pictures for the website (once a day).
+  // GGG's list of item pictures for the website (every six hours), and which items a patch added or renamed.
   await refreshIcons(env, deps).catch((e) => log("icons_failed", { error: String(e) }));
   // A new version of the site's own rules (a deploy): every stored filter is rebuilt on it, and
   // accounts with automatic updates get the new files.

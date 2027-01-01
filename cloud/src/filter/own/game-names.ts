@@ -37,9 +37,9 @@ export const GAME_BASE_NAMES = new Set<string>([
   "Artificer's Orb", "Artificer's Shard", "Astrid's Creativity", "Atalui's Bloodletting",
   "Atmohua's Soul Core of Retreat", "Atziri's Allure", "Atziri's Communion", "Atziri's Impatience",
   "Atziri's Soul Core of Alacrity", "Atziri's Soul Core of Devotion", "Atziri's Soul Core of Inoculation",
-  "Atziri's Soul Core of Vitality", "Auric Gold", "Banded Wombgift", "Bear Idol", "Betrayal of Aldur",
+  "Atziri's Soul Core of Vitality", "Auric Gold", "Banded Wombgift", "Bat Idol", "Bear Idol", "Betrayal of Aldur",
   "Bhatair's Vengeance", "Blacksmith's Whetstone", "Blazing Flux", "Bloodvial of Eldra", "Bloodvial of Komaki",
-  "Bloodvial of Rithva", "Bloodvial of Sevira", "Boar Idol", "Body Rune", "Breach Splinter", "Breachlord's Amalgam",
+  "Bloodvial of Rithva", "Bloodvial of Sevira", "Bloodbound Essence", "Boar Idol", "Body Rune", "Breach Splinter", "Breachlord's Amalgam",
   "Breachlord's Rift", "Breachstone", "Breath of Aldur", "Cadigan's Epiphany", "Call of the Shadows",
   "Carapace Catalyst", "Carved Cunning", "Carved Majesty", "Carved Mischief", "Carved Tenacity", "Cat Idol",
   "Celestial Alloy", "Chance Shard", "Chaos Orb", "Charging Rune", "Chayula's Catalyst", "Chilling Flux",
@@ -56,7 +56,7 @@ export const GAME_BASE_NAMES = new Set<string>([
   "Essence of Enhancement", "Essence of Flames", "Essence of Grounding", "Essence of Haste", "Essence of Horror",
   "Essence of Hysteria", "Essence of Ice", "Essence of Insanity", "Essence of Insulation", "Essence of Opulence",
   "Essence of Ruin", "Essence of Seeking", "Essence of Sorcery", "Essence of Thawing", "Essence of the Abyss",
-  "Essence of the Body", "Essence of the Breach", "Essence of the Infinite", "Essence of the Mind",
+  "Essence of the Body", "Essence of the Breach", "Essence of the Infinite", "Essence of the Mind", "Essence of the Sanguar",
   "Estazunti's Soul Core of Convalescence", "Eternal Gold", "Exalted Orb", "Exceptional Verisium", "Expansive Alloy",
   "Farrul's Rune of Grace", "Farrul's Rune of the Chase", "Farrul's Rune of the Hunt", "Fenumus' Rune of Agony",
   "Fenumus' Rune of Draining", "Fenumus' Rune of Spinning", "Flesh Catalyst", "Fox Idol", "Fracturing Orb",
@@ -135,7 +135,7 @@ export const GAME_BASE_NAMES = new Set<string>([
   "Rune of Confrontation", "Rune of Consistency", "Rune of Culmination", "Rune of Foundations", "Rune of Liberation",
   "Rune of Reach", "Rune of Renown", "Rune of Vital Flame", "Rune of Vitality", "Rune of the Blossom",
   "Rune of the Hunt", "Rune of the Prism", "Runic Alloy", "Sacred Bloom", "Sacrificial Regalia", "Sanguine Iron",
-  "Sapphire", "Saqawal's Rune of Erosion", "Saqawal's Rune of Memory", "Saqawal's Rune of the Sky", "Scarlet Hide",
+  "Sapphire", "Sanguar Oil", "Sanguar Resin", "Sanguar Thread", "Saqawal's Rune of Erosion", "Saqawal's Rune of Memory", "Saqawal's Rune of the Sky", "Scarlet Hide",
   "Scroll of Wisdom", "Seal Relic", "Seraph's Heart", "Serle's Triumph", "Shrine Sceptre", "Sibilant Catalyst",
   "Signet Wombgift", "Silk Robe", "Simulacrum", "Simulacrum Splinter", "Sione's Temper", "Skittering Catalyst",
   "Snake Idol", "Soul Core of Atmohua", "Soul Core of Azcapa", "Soul Core of Cholotl", "Soul Core of Citaqualotl",
@@ -208,6 +208,6 @@ export const REMOVED_IN_1_0 = new Set<string>([
   "Brutus' Brain", "Rune of Acrobatics", "Legacy of A Worthy Foe", "Legacy of Horns of Bynden", "Ancient Greatblade",
   "Sword Spear", "Armoured Cap", "Armoured Vest", "Wyrm Quarterstaff", "Plated Raiment",
   // Refused by the 1.0 game as a BaseType ("No base types found exactly matching", seen 2026-12-17),
-  // with the two campaign forgemarks of the same kind.
+  // with the two campaign forgemarks of the same kind. Patch 1.0.0c renamed them (Sanguar Resin, Oil, Thread).
   "Crimson Copper", "Crimson Silver", "Crimson Leather",
 ]);

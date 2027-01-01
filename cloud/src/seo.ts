@@ -16,7 +16,7 @@ import { STRICTNESS_NAMES, type Strictness } from "./shared/lists";
 export const SITE_NAME = "PoE2 Filters";
 const SHARE_IMAGE = "/img/share-card.jpg";
 const DEFAULT_DESC =
-  "Free Path of Exile 2 loot filters: pick one, preview it like in game, customize every rule and keep it up to date.";
+  "300+ free PoE 2 loot filters, updated for 1.0, for every class and strictness. See each one on real loot before you download. PC, PlayStation and Xbox.";
 
 export interface PageMeta {
   title: string;
@@ -34,7 +34,7 @@ export interface PageMeta {
 
 /** Pages people should find in search, with their title and description. */
 export const STATIC_PAGES: Record<string, { title: string; description: string; priority: number }> = {
-  "/": { title: `${SITE_NAME} - Free Path of Exile 2 Loot Filters, Always Up to Date`, description: DEFAULT_DESC, priority: 1 },
+  "/": { title: `${SITE_NAME} - Free Loot Filters for Path of Exile 2 (1.0)`, description: DEFAULT_DESC, priority: 1 },
   "/filters": {
     title: `Browse Path of Exile 2 loot filters - ${SITE_NAME}`,
     description: "Hundreds of ready-made PoE2 loot filters for every class, stage and strictness, all made and kept up to date by poe2filters.com. Preview any of them before you download.",

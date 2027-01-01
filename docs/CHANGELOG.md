@@ -15,6 +15,14 @@ How this file is written (scripts/changelog.mjs reads it; `node scripts/changelo
 
 ## Unreleased
 
+### Added
+
+- [Filters] The newest items have their own place in every filter: Sanguar Resin, Sanguar Oil, Sanguar Thread, Essence of the Sanguar, Bloodbound Essence and Bat Idol. Before, they showed with the loud alert for unknown items.
+
+### Changed
+
+- [App] [Website] Popular filters are ready ahead of time, so Adaptive Filtering gets them faster and more reliably.
+
 ### Fixed
 
 - [Website] Every filter's own page can show up in search engines. Before, search engines saw "This filter isn't here any more" on those pages and left them out.
