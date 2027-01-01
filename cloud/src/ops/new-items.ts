@@ -31,7 +31,7 @@ export function itemNames(data: StaticData): string[] {
       out.add(plain(e.text));
     }
   }
-  return [...out].sort();
+  return [...out].sort((a, b) => a.localeCompare(b));
 }
 
 export interface ItemChanges { untiered: string[]; gone: string[] }
@@ -56,8 +56,9 @@ export function itemEmail(c: ItemChanges): { subject: string; text: string } {
     parts.push(`New items without a tier:\n${list(c.untiered)}\n\nThey already show in the game, with the alert for unknown items. Give them a tier so they look like the rest.`);
   }
   parts.push('How to update the filters after a patch: docs/FILTER-TOOLBOX.md, "Keeping it current after a patch".');
+  const count = c.untiered.length === 1 ? "1 new item" : `${c.untiered.length} new items`;
   return {
-    subject: c.gone.length ? "poe2filters.com: a game patch may have broken the filters" : `poe2filters.com: ${c.untiered.length} new item${c.untiered.length === 1 ? "" : "s"} in the game`,
+    subject: c.gone.length ? "poe2filters.com: a game patch may have broken the filters" : `poe2filters.com: ${count} in the game`,
     text: parts.join("\n\n"),
   };
 }

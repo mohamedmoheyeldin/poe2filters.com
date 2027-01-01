@@ -485,13 +485,15 @@ async function recipeResponse(url: URL, env: Env, deps: Deps, recipe: Recipe, na
   const ready = stored ? await readBuilt(env, deps, stored, ahead) : null;
   const text = ready ?? applyRecipe("", recipe, name).text;
   if (stored && ready === null) await keepBuilt(env, deps, stored, text, ahead);
-  if (cache && key && !ahead) {
-    const kept = new Response(text, { headers: { "content-type": headers["content-type"], "cache-control": `public, max-age=${BUILT_TTL_S}` } });
-    const put = cache.put(key, kept).catch((e) => log("built_cache_failed", { error: String(e) }));
-    if (deps.waitUntil) deps.waitUntil(put);
-    else await put;
-  }
+  if (cache && key && !ahead) await keepInCache(cache, key, text, deps);
   return new Response(text, { headers });
+}
+
+async function keepInCache(cache: Cache, key: string, text: string, deps: Deps): Promise<void> {
+  const kept = new Response(text, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": `public, max-age=${BUILT_TTL_S}` } });
+  const put = cache.put(key, kept).catch((e) => log("built_cache_failed", { error: String(e) }));
+  if (deps.waitUntil) deps.waitUntil(put);
+  else await put;
 }
 
 /** Cloudflare's cache for this location. Not on a local dev server, where the build code changes under a running Worker. */

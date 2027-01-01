@@ -82,7 +82,7 @@ describe("main filters built ahead", () => {
     const left = new Set(keys);
     // Pages of two files, as storage may return fewer than asked for.
     const list = async (o: { cursor?: string; startAfter?: string }) => {
-      const after = [...left].sort().filter((k) => k > (o.cursor ?? o.startAfter ?? ""));
+      const after = [...left].sort((a, b) => (a < b ? -1 : 1)).filter((k) => k > (o.cursor ?? o.startAfter ?? ""));
       const objects = after.slice(0, 2).map((key) => ({ key, uploaded: new Date(0), customMetadata: {} }));
       return { objects, truncated: after.length > 2, cursor: objects.at(-1)?.key };
     };
