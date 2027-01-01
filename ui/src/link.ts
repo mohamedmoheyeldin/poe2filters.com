@@ -6,13 +6,15 @@
 
 let linkBusy = false;
 
-function linkStatus(text, cls = "") {
+function linkStatus(text: string, cls = "") {
   $("link-status").textContent = text;
   $("link-status").className = `hint ${cls}`;
 }
 
-/** Shows the popup in one of its states. Buttons: [label, handler] or null to hide. */
-function linkDialog({ title, what = "", by = "", detail = "", ok = null, cancel = "Not now" }) {
+/** What the popup shows. `ok` is the main button's label and what it does; without it the button is hidden. */
+interface LinkDialog { title: string; what?: string; by?: string; detail?: string; ok?: [string, () => void] | null; cancel?: string }
+
+function linkDialog({ title, what = "", by = "", detail = "", ok = null, cancel = "Not now" }: LinkDialog) {
   const dlg = $("link-dialog");
   $("link-title").textContent = title;
   const w = $("link-what");
@@ -41,7 +43,7 @@ function linkDialog({ title, what = "", by = "", detail = "", ok = null, cancel 
 const LEVEL_WORDS = ["Bonfire", "Brazier", "Lantern", "Torch", "Candle", "Ember", "Spark"];
 
 /** One line on what Adaptive Filtering will do with this link. */
-function linkAdaptiveWords(link) {
+function linkAdaptiveWords(link: InstallLink) {
   const strict = link.level === undefined || link.level === null ? "Strictness follows how far your character is" : `Strictness stays ${LEVEL_WORDS[link.level]}`;
   let cls = "class is read from the game";
   if (link.cls === "all") cls = "any class";
@@ -50,7 +52,7 @@ function linkAdaptiveWords(link) {
 }
 
 /** Show the link that came in: check it with poe2filters.com, then ask. */
-async function openInstallLink(p) {
+async function openInstallLink(p: PendingLink | null) {
   if (!p) return;
   showPage("filters");
   if (p.error || !p.link) {
@@ -60,14 +62,14 @@ async function openInstallLink(p) {
   if (linkBusy) return; // one at a time: the newest waits until this one is done
   const link = p.link;
   linkDialog({ title: "Install this filter?", detail: "Checking with poe2filters.com…", cancel: "Cancel" });
-  let choice;
+  let choice: SiteChoice;
   try {
     choice = await invoke("site_resolve", { text: link.text });
   } catch (e) {
     linkDialog({ title: "Couldn't get this filter", detail: String(e), cancel: "Close" });
     return;
   }
-  const BY = { You: "Your filter from poe2filters.com", "poe2filters.com": "Made by poe2filters.com" };
+  const BY: Record<string, string> = { You: "Your filter from poe2filters.com", "poe2filters.com": "Made by poe2filters.com" };
   const by = BY[choice.by] || `By ${choice.by}`;
   if (link.auto && choice.code) {
     linkDialog({
@@ -77,7 +79,7 @@ async function openInstallLink(p) {
       detail: linkAdaptiveWords(link),
       ok: ["Set it up", async () => {
         $("link-dialog").close();
-        await adaptiveFromLink(`code:${choice.code}`, choice.name, link.cls, link.level ?? null);
+        await adaptiveFromLink(`code:${choice.code}`, link.cls, link.level ?? null);
         await adApply();
       }],
     });
@@ -94,7 +96,7 @@ async function openInstallLink(p) {
   });
 }
 
-async function linkInstall(choice) {
+async function linkInstall(choice: SiteChoice) {
   linkBusy = true;
   $("link-ok").disabled = true;
   $("link-cancel").disabled = true;
@@ -104,7 +106,7 @@ async function linkInstall(choice) {
   try {
     const r = await install();
     const file = r.updated.find((f) => /\.filter$/i.test(f)) || r.updated[0];
-    const name = file ? String(file).split(/[\\/]/).pop().replace(/\.filter$/i, "") : choice.name;
+    const name = file ? String(file).split(/[\\/]/).pop()!.replace(/\.filter$/i, "") : choice.name;
     $("link-title").textContent = "Installed";
     const where = r.folder ? ` in ${r.folder}` : "";
     $("link-detail").textContent = `Saved${where}. The app keeps it up to date from now on.`;

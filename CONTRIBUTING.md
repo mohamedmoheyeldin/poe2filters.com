@@ -19,7 +19,7 @@ the item tiers and rules are in `cloud/src/filter/own/`.
 | Folder | What |
 |---|---|
 | `src-tauri/` | Desktop app (Rust, Tauri 2) |
-| `ui/` | Desktop app UI (plain HTML/CSS/JS) |
+| `ui/` | Desktop app UI (HTML, CSS, TypeScript) |
 | `cloud/` | Website + API + background sync (Cloudflare Worker, TypeScript) |
 | `web/` | Website pages (React) |
 | `src-tauri/adaptive/`, `data/adaptive/` | Adaptive Filtering engine and its data: proprietary, not open to contributions |
@@ -33,6 +33,7 @@ the item tiers and rules are in `cloud/src/filter/own/`.
 ```sh
 npm ci
 npm run dev        # opens the app with live reload
+node scripts/build-app-ui.ts   # the app's window, once before cargo
 cd src-tauri && cargo test
 ```
 

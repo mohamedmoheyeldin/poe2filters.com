@@ -176,7 +176,7 @@ jobs:
             exit 0
           fi
           # The two files made from the changelog are rebuilt below, so a clash there doesn't matter.
-          generated="cloud/src/shared/changelog-data.ts ui/whats-new.js"
+          generated="cloud/src/shared/changelog-data.ts ui/src/whats-new.ts"
           # When dev has nothing newer, this just moves dev up to main, so both show the same commit
           # (a merge commit here would leave dev "1 commit ahead" with nothing new in it).
           if ! git merge --ff --no-edit -m "Merge main ($NAME) into dev" "$GITHUB_SHA"; then

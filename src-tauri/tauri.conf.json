@@ -5,7 +5,9 @@
   "version": "1.0.0",
   "identifier": "io.github.mohamedmoheyeldin.poe2filters",
   "build": {
-    "frontendDist": "../ui"
+    "frontendDist": "../ui/dist",
+    "beforeDevCommand": "node scripts/build-app-ui.ts",
+    "beforeBuildCommand": "node scripts/build-app-ui.ts"
   },
   "app": {
     "withGlobalTauri": true,

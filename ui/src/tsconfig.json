@@ -1,0 +1,14 @@
+{
+  // The desktop app's window code. scripts/build-app-ui.ts drops the types and writes plain
+  // scripts into ui/dist, so only syntax that can simply be dropped is allowed (erasableSyntaxOnly).
+  // index.html loads the files one after the other as plain scripts: they share one scope, and none
+  // of them imports or exports anything.
+  // Checked by "npm run typecheck" in cloud/, which has the packages.
+  "compilerOptions": {
+    "target": "es2022", "module": "preserve", "moduleDetection": "legacy",
+    "lib": ["es2022", "dom", "dom.iterable"], "types": [],
+    "strict": true, "noEmit": true, "skipLibCheck": true, "noUnusedLocals": false,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["."]
+}

@@ -1,6 +1,8 @@
 node_modules/
 src-tauri/target/
 src-tauri/gen/
+# Built from ui/ by scripts/build-app-ui.ts
+ui/dist/
 .env
 .env.*
 .dev.vars*

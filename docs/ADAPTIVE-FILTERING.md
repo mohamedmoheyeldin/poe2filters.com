@@ -14,7 +14,7 @@ Names, used exactly like this everywhere: **Adaptive Filtering** (short label "A
 | Engine: log reading, per-character state, the decision (Level Awareness + Class Awareness together), the filter layer, "Would this show?" | `src-tauri/adaptive/` (crate `poe2filters-adaptive`) | proprietary |
 | Data pack: stages, class and ascendancy profiles, texts, log patterns | `data/adaptive/pack.json` | proprietary |
 | App glue: settings, migration from LootSync, data pack download and check, gated writes with backup, Reload Alert layers, diagnostics | `src-tauri/src/adaptive.rs` | Apache 2.0 |
-| App screens | `ui/index.html` (`#adaptive-panel`, dialogs), `ui/adaptive.js`, `ui/alert.*` (corner alert window) | Apache 2.0 |
+| App screens | `ui/index.html` (`#adaptive-panel`, dialogs), `ui/src/adaptive.ts`, `ui/alert.*` (corner alert window) | Apache 2.0 |
 | Website | `/adaptive` (`web/src/pages/adaptive.tsx`, `web/src/i18n/adaptive.ts`), `/report`, `/changelog` | Apache 2.0 |
 | Data pack on the site | `/data/adaptive/latest.json` + `pack.json`, written by `scripts/adaptive-pack.ts build` during the site build | proprietary |
 | Specs and research | [docs/adaptive-filtering/](adaptive-filtering/) (00 to 11) | |
