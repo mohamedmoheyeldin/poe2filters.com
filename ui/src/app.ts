@@ -676,7 +676,7 @@ function setupTitlebar() {
     $("tb-max").title = max ? "Restore" : "Maximize";
     $("tb-max").setAttribute("aria-label", $("tb-max").title);
   };
-  win.onResized(syncMaximized);
+  void win.onResized(syncMaximized);
   void syncMaximized();
 }
 
