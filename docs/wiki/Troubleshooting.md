@@ -43,7 +43,7 @@ Make it executable first with `chmod +x`, and check that WebKitGTK 4.1 is instal
 ## Adaptive Filtering
 
 **It says "Character not detected yet".**
-A new character is unknown until its first level-up. Level up once and the app picks up the class and level. Until then the filter stays relaxed.
+After you log in, and on a new character, the app waits for the next level-up, because that is when the game writes the class and level to its log. Until then the filter stays relaxed.
 
 **I don't see the corner alert over the game.**
 Play in **Borderless (Windowed Fullscreen)**. In exclusive Fullscreen only the sound and the notification can reach you.
@@ -51,10 +51,10 @@ Play in **Borderless (Windowed Fullscreen)**. In exclusive Fullscreen only the s
 **The filter didn't change after the alert.**
 The alert means the file changed. The game loads it when you press Reload under **Options › Game › Item Filter**.
 
-**I switched characters and the look is wrong.**
-If you gave characters their own filters, each one has its own Auto file. The app tells you which file belongs to the character you are playing. Choose that one in the game.
+**I switched characters and the filter still fits the old one.**
+Every character shares one Auto file. The game's log names a character only on a level-up, so the app stays relaxed after a login and fits the filter to the new character at its next level-up. Then press Reload in the game.
 
-**It's on PlayStation or Xbox?**
+**Does it work on PlayStation or Xbox?**
 No. Adaptive Filtering needs the game's local log, which consoles don't have. See [Console Players](Console-Players).
 
 ## The app didn't update my filter

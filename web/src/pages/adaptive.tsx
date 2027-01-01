@@ -1,5 +1,5 @@
 /**
- * /adaptive: "How Adaptive Filtering works" (Beta). The desktop app reads the game's local log,
+ * /adaptive: "How Adaptive Filtering works". The desktop app reads the game's local log,
  * knows the area, level, class and ascendancy, keeps one filter file fitted to them, and the
  * player clicks Reload. Words: i18n/adaptive.ts.
  *
@@ -14,7 +14,7 @@
 import { useState } from "react";
 import { Bell01, Download01, Eye, File06, RefreshCcw01, Shield01, Sliders01, Stars02, TrendUp01, User01 } from "@untitledui/icons";
 import { Button } from "@/components/base/buttons/button";
-import { AdaptiveSteps, BetaTag } from "@/components/poe2/adaptive";
+import { AdaptiveSteps } from "@/components/poe2/adaptive";
 import { Disclosure, PageHeader, Panel, Section, SiteShell } from "@/components/site-shell";
 import { href, t } from "@/i18n";
 import { ADAPTIVE, EXAMPLE_STATUS } from "@/i18n/adaptive";
@@ -77,7 +77,7 @@ export default function AdaptivePage() {
   );
   return (
     <SiteShell active="/adaptive">
-      <PageHeader kicker={T.pageKicker} title={<>{T.pageTitle} <BetaTag /></>} lead={T.pageLead} actions={actions} />
+      <PageHeader kicker={T.pageKicker} title={T.pageTitle} lead={T.pageLead} actions={actions} />
 
       <Section title={T.flowTitle}>
         <Flow />
@@ -167,7 +167,7 @@ export default function AdaptivePage() {
         </div>
       </Section>
 
-      <Section id="beta" title={T.betaTitle} lead={T.beta}>
+      <Section id="help" title={T.helpTitle} lead={T.help}>
         <div className="flex flex-wrap justify-center gap-3">
           <Button size="lg" color="secondary" href={href("/report")}>{T.report}</Button>
           <Button size="lg" color="tertiary" href={href("/report") + "?type=feedback"}>{T.feedback}</Button>

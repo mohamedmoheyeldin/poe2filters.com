@@ -9,20 +9,22 @@ This page covers the **PoE2 Filter** desktop app built from this repository
   (`PoE2-Filter_<version>_x64-setup.exe` and `PoE2-Filter_<version>_x64_en-US.msi`) are **not code
   signed yet**. Windows SmartScreen may show "Windows protected your PC" the first time: choose
   *More info*, then *Run anyway*. A code signing certificate for Windows is planned.
-- **macOS**: the app is signed with the project's own Apple Developer ID and notarized by Apple.
+- **macOS**: the app is **not notarized by Apple yet** (it carries an ad hoc signature). macOS may block it the
+  first time: open *System Settings → Privacy & Security* and click *Open Anyway*. Signing with an Apple
+  Developer ID and notarization are planned.
 - **App updates** on every system carry a separate update signature. The app checks it
   before it installs anything (the public key is in `src-tauri/tauri.conf.json`), so an update
   that wasn't built by this project's release workflow is never installed.
 
-Only files built from this repository's own source code are signed. Nothing built elsewhere,
-and no third-party program, is signed with the project's keys.
+Only files built from this repository's own source code get the project's update signature. Nothing
+built elsewhere, and no third-party program, is signed with the project's keys.
 
 ## How a release is built and signed
 
-1. A version tag (`v*`) starts the [release workflow](../.github/workflows/release.yml) on
-   GitHub-hosted runners. Every build step runs from the public source at that tag.
-2. The workflow signs the macOS app and has Apple notarize it, and signs every installer and
-   update file with the app's update key.
+1. A merge into `main` that carries a new app build is tagged by itself (`v*`), and the
+   [release workflow](../.github/workflows/release.yml) builds that tag on GitHub-hosted runners.
+   Every build step runs from the public source at that tag.
+2. The workflow signs every update file with the app's update key.
 3. The files are attached to the GitHub release.
 
 ## Team roles
@@ -41,8 +43,8 @@ The maintainer uses multi-factor authentication on GitHub.
 
 ## Privacy
 
-The app connects to only two places: GitHub (the base filter and the app's own updates) and
-poe2filters.com (filters made on the website). It checks them for new versions when it opens and
+The app connects to only two places: poe2filters.com (the filters) and GitHub (the app's own
+updates). It checks them for new versions when it opens and
 on the schedule you pick in the app ("Only when I click" runs nothing in the background). It
 sends no personal data, has no ads, no trackers and no analytics, and never talks to Grinding
 Gear Games. The full privacy policy is at [poe2filters.com/privacy](https://poe2filters.com/privacy).

@@ -33,7 +33,7 @@ and emails you when a limit gets close:
 You get an email:
 
 - **On pace**: after a quarter of the day (a fifth of the month), if usage so far would pass the limit by the reset.
-  Queue operations and D1 rows written come in bursts (a release or the daily price update rebuilds
+  Queue operations and D1 rows written come in bursts (a release rebuilds
   the filters at once), so for those two it waits for half the day: one morning burst times four
   is not a real forecast.
 - **At 80%.**

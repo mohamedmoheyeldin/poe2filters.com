@@ -1,4 +1,4 @@
-> **Beta · For PC players, in the desktop app.** Off until you turn it on.
+> **For PC players, in the desktop app.** Off until you turn it on.
 
 Most filter sites give you a file and leave the switching to you. With Adaptive Filtering you pick any filter once, and the free desktop app keeps it fitted to how far you are and what you play: looser while you level, tighter in the endgame, with gear for other builds dimmed. You click Reload in the game when it tells you, and that's all.
 
@@ -31,20 +31,13 @@ Nothing is written to your game folder until you confirm how it works.
 
 It works with every poe2filters.com look and with your own filters from the editor. Colors, sounds and beams stay exactly as you chose them.
 
-## A filter for each character
+## Playing several characters
 
-By default every character shares the main filter you chose, and the app refits that one file to whoever you are playing.
+There is nothing to set up. Every character shares the filter you chose, and the app refits that one file to whoever you are playing, by itself, in the background.
 
-If you want different looks for different characters:
+The game's log names a character only when it levels up. So after you log in, or start a brand-new character, the app shows "Character not detected yet" until the next level-up. Until then it follows the area level alone and stays relaxed, so nothing useful is hidden.
 
-1. In the app, open **Characters**.
-2. Give any character its own filter in the **Filter** column.
-3. Each look in use gets its own file in the game folder, for example **Frostbound Auto** beside **Emberforge Auto**. The app keeps all of them up to date.
-4. When you switch characters, the app tells you which file is theirs. Choose it once in the game under **Options → Game → Item Filter**.
-
-The app never picks the file for you, because it sends nothing to the game.
-
-A brand-new character is unknown until its first level-up. Until then the app shows "Character not detected yet" and stays relaxed, so nothing useful is hidden.
+The app never lists your characters, shows their names or asks you to pick one.
 
 ## Label text size
 
@@ -97,6 +90,6 @@ Yes. Turning it off stops reading the log and removes the file it wrote. Your ot
 **What about consoles?**
 Adaptive Filtering is not available on PlayStation or Xbox. See [Console Players](Console-Players).
 
-## It's a Beta
+## Help make it better
 
 I've tested it in every way I can, and I'm doing my best to keep the website and every filter updated. If anything doesn't work as expected, please [report it](https://poe2filters.com/report). Suggestions, enhancements and changes are very welcome.

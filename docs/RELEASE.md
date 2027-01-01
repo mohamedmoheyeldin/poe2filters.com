@@ -1,96 +1,65 @@
-# Public release checklist
+# Releases
 
-> **Note (December 10, 2026):** publishing, publisher profiles, ratings, reports and top lists were retired. Mentions of them below are history. See [RETIRED-PUBLISHING.md](RETIRED-PUBLISHING.md).
-
-How poe2filters.com, the desktop app and this repository go from private beta to public.
+How a new version of poe2filters.com and the desktop app goes out.
 Work happens on `dev`. **Only the owner (or Claude with his go-ahead) merges `dev` into `main`; a merge into
-`main` deploys the website and, when the app's build changed, releases the app** (the last stage of `.github/workflows/ci.yml`, see [CI.md](CI.md)).
+`main` deploys the website and, when the app's build changed, releases the app** ([CI.md](CI.md)).
 
-Last audit: December 7, 2026.
+## Where things stand
 
-## Already in place (checked in the audit)
+- The website has been open to everyone since December 8, 2026. Releases up to now were named **Beta V1** to **Beta V17**.
+- The next release is **Version 1.0** (app build `1.0.0`): the first full official version, and the end of the beta.
+- Path of Exile sign-in and account sync stay off (`FEATURE_POE_SYNC`) until Grinding Gear Games approves
+  the application ([FUTURE-GGG.md](FUTURE-GGG.md)).
 
-| Area | State |
-|---|---|
-| Security headers | Every response: strict CSP (`'self'` only, plus GGG's image server and Turnstile when on), HSTS, `nosniff`, `no-referrer`, `frame-ancestors 'none'`, COOP. Inline scripts are blocked. |
-| Rate limits | Every `/api/*` call: 60 a minute per IP and per signed-in account. Tester codes: 5 a minute per IP. Downloads, sign-in and publishing have their own limits; publishers are capped per IP per day. |
-| Health check | `GET /api/health` (open even while the beta gate is on). |
-| Search and sharing | Each public page has its own title, description, canonical link and share card; `/` and `/guide` have JSON-LD. `sitemap.xml` lists the pages, every live filter and every creator. |
-| Beta gate | `BETA_GATE` in `cloud/wrangler.jsonc`. While it's on: `robots.txt` says `Disallow: /`, private pages send `x-robots-tag: noindex`. Turning it off opens `robots.txt` with the sitemap by itself. |
-| 404 pages | Unknown addresses, and filter or creator pages that don't exist, show the site's own "Page not found" with a real 404 status and `noindex`. |
-| Mobile | No sideways scrolling on any public page at 390 px wide. |
-| Accessibility | axe (WCAG 2 A/AA) is clean on every public page except the loot labels in the home page's preview, which use the game's own colors on purpose. |
-| Repo | MIT `LICENSE`, `README`, `CONTRIBUTING`, `CODE_OF_CONDUCT`, `SECURITY` (private reporting is on), issue and PR templates, Dependabot, secret scanning with push protection. No secrets or keys in any file or in history. |
-| CI | Split by area. App changes (src-tauri/, ui/, root package files) run only the app tests; website changes (cloud/, web/, design/, scripts/) run only the website tests and, on main, the deploy. Every pull request still reports the required checks **Cloud tests** (also the US English check, always) and **App tests**, which pass when their area didn't change. |
-| Credits | the base filter named in the footer, on filter pages, on /about and in every file's CREDITS (MIT). GGG trademark line in the footer. |
+## Names and numbers
 
-## What only the owner can do, in order
+- Players see a **release name** ("Version 1.0"), never a build number (`1.0.0`).
+- After 1.0: a release with new features is "Version 1.1" (build `1.1.0`), and a fix on its own takes the next
+  name too, because a name is used once. Build numbers only go up; installed apps compare them.
+- A website-only release takes a name but no build (`--site-only`).
+- Old names stay as they are in the changelog, the GitHub releases and the license notes ("up to Beta V5" is a
+  legal boundary, see [LICENSING.md](../LICENSING.md)).
+- **Path of Exile 2 has its own 1.0** (December 11, 2026). Always write the game's out in full, "Path of Exile 2
+  1.0" or "PoE2 1.0", and ours as "Version 1.0", so nobody mixes them up.
 
-### 1. Before merging
+## Version 1.0: ending the beta
 
-- [ ] **Protect `main`** (GitHub: Settings › Branches › Add rule for `main`): require a pull request and
-      the checks **Cloud tests** and **App tests**. Right now `main` has no protection, so a direct push would deploy.
-- [ ] **Hide your email on new commits**: GitHub › Settings › Emails › turn on *Keep my email addresses private*,
-      and run `git config --global user.email "70533407+mohamedmoheyeldin@users.noreply.github.com"` on your PC.
-      Past commits in this public repo already show your Gmail address as their author; that can only be
-      changed by rewriting the whole history, which we don't recommend.
-- [ ] **Cloudflare secrets**: in `cloud/`, run `npx wrangler secret list` and check that `TOKEN_KEY_V1`,
-      `SESSION_PEPPER`, `GITHUB_TOKEN` and `BETA_TESTERS` are there. (`GGG_CLIENT_SECRET` waits for GGG.)
-- [ ] **Robot check for publishing (recommended before opening to everyone)**: make a Turnstile widget for
-      poe2filters.com in the Cloudflare dashboard, put its site key in `TURNSTILE_SITE_KEY` in
-      `cloud/wrangler.jsonc`, and run `npx wrangler secret put TURNSTILE_SECRET`.
-- [ ] **Domain**: in Cloudflare › Workers › `poe2-filter-updater-cloud` › Domains, check that
-      `poe2filters.com` and `www.poe2filters.com` are attached (`www` redirects to
-      `https://poe2filters.com`).
-- [ ] **Look at the latest site and app locally** and say go.
+Already done on `dev`:
 
-### 2. Merge `dev` into `main` (the owner only)
+- The Beta label is off Adaptive Filtering on the site (six languages), in the app and in the filter files it writes.
+- README, wiki, docs, privacy policy and the GitHub templates describe the product as it is, without "beta".
+- The release notes are in [CHANGELOG.md](CHANGELOG.md) under Unreleased.
 
-Open a pull request from `dev` to `main`, wait for the checks, and merge it yourself.
-The **Cloud** workflow then applies the database migrations and deploys to poe2filters.com
-(the `production` environment may ask you to approve the deploy on the Actions tab).
-The beta gate is still on at this point, so only testers see the new site.
+To release it, once the owner says go:
 
-### 3. Test the live site with your tester code
+1. Branch `feature/release-version-1-0` from `dev` and run `node scripts/release.mjs "Version 1.0" 1.0.0`. This
+   changes the name everywhere players see it: the app, the site's footer, /about, the editor and /changelog.
+2. Retake the pictures, which show the release name: `node design/app-screenshots.cjs` for the app, and
+   `docs/img/readme/site-home.webp` from a local copy of the site (1440 x 900).
+3. Pull request into `dev`, then `dev` into `main`, as in [the short path](#app-releases-the-short-path) below.
+4. Check that the GitHub release is named "PoE2 Filters Version 1.0", that /desktop offers it, and that an
+   installed Beta V17 finds it with "Check for updates".
 
-- [ ] `https://poe2filters.com/api/health` answers `"ok": true` and shows a `latest_sha`.
-- [ ] Home, /filters, one filter page, /editor, /guide, /desktop, /console, /campaign, /about, /privacy, /terms open.
-- [ ] Download a filter, load it in game (`/itemfilter <name>` in chat).
-- [ ] Make a publisher profile and publish a test filter, then remove it.
-- [ ] Paste a filter link into Discord: the share card shows.
+One thing players may notice: Adaptive Filtering's file changes once (a comment line in it no longer says Beta),
+so players who use it can get one Reload Alert after updating.
 
-### 4. Turn off the beta gate
+Not finished, and not blocking: the Windows installer is not code signed and the Mac app is not notarized, so both
+systems warn on the first install ([CODE_SIGNING.md](CODE_SIGNING.md)).
 
-In `cloud/wrangler.jsonc` set `"BETA_GATE": "off"`, commit to `dev`, and merge to `main` the same
-way (or ask Claude to open the pull request). After the deploy:
+## Closing the site in an emergency
 
-- [ ] A private window opens `https://poe2filters.com/filters` without asking for a code.
-- [ ] `https://poe2filters.com/robots.txt` shows `Allow: /` and the sitemap line.
-
-To close it again quickly: set it back to `"on"` and deploy, or roll back with `npx wrangler rollback` in `cloud/`.
-
-### 5. After launch
-
-- [ ] Add the site to Google Search Console and Bing Webmaster Tools and submit `https://poe2filters.com/sitemap.xml`.
-- [x] The /design page's GitHub links point at `main`.
-- [x] Desktop app: set the two app-signing secrets ([SECRETS.md](SECRETS.md) §1). Releases now tag and publish themselves on a merge into `main` (see below).
-- [ ] After the release: `https://github.com/mohamedmoheyeldin/poe2filters.com/releases/latest/download/latest.json` must open (the app's updater reads it). Until a release has it, the app's "Check for updates" says it's the newest version. People on v0.1.0 download Beta V1 once by hand; later versions install by themselves.
-- [ ] PoE2 1.0 (December 11): follow [LAUNCH-1.0.md](LAUNCH-1.0.md).
-- [ ] Watch the Worker's logs for a day (Cloudflare › Workers › Logs) and `/api/health`.
-
-## Not part of launch
-
-Path of Exile account sync stays switched off (`FEATURE_POE_SYNC`) until Grinding Gear Games approves the
-application ([FUTURE-GGG.md](FUTURE-GGG.md)).
+The gate from the private beta still exists and is off. Setting `"BETA_GATE": "on"` in `cloud/wrangler.jsonc` and
+deploying closes the site and the API to everyone without a tester code ([SECRETS.md](SECRETS.md)), and
+`robots.txt` then tells search engines to stay out. To undo a bad deploy, `npx wrangler rollback` in `cloud/` is
+quicker and closes nothing.
 
 ## App releases: the short path
 
 An app release is one merge into `main`. No PC, no tag to push: the **Release on main** workflow
-(`.github/workflows/release-on-main.yml`) does the rest. The only click left is the SignPath
-approval, once Windows code signing is on.
+(`.github/workflows/release-on-main.yml`) does the rest.
 
 1. On a `feature/release-<name>` branch from `dev`, run
-   `node scripts/release.mjs "Beta V10" 0.12.0`. It turns the changelog's Unreleased section into the
+   `node scripts/release.mjs "Version 1.1" 1.1.0`. It turns the changelog's Unreleased section into the
    release and sets the name and build everywhere (`src-tauri/tauri.conf.json`, `Cargo.toml`,
    `Cargo.lock`, `main.rs`, the website's version, the files made from the changelog).
    A release with no app change uses `--site-only`: the build stays, so no app release happens.
@@ -99,11 +68,11 @@ approval, once Windows code signing is on.
    **Cloud tests** pass.
 3. That merge starts, by itself:
    - the **CI** workflow, which deploys the website;
-   - **Release on main**: *New app version?* sees that no tag `v0.12.0` exists, checks the release
+   - **Release on main**: *New app version?* sees that no tag `v1.1.0` exists, checks the release
      name matches everywhere and that the build is newer than every earlier tag, and tags the
      commit. Then the **Updater self-test** (about 12 minutes), then **Release** (tests, Windows,
      macOS universal and Linux builds, update signatures, the GitHub release named
-     "PoE2 Filters Beta V10" with `latest.json`). About 35 minutes in all. The release stays a
+     "PoE2 Filters Version 1.1" with `latest.json`). About 35 minutes in all. The release stays a
      **draft** until the last job has attached the Windows files and checked that `latest.json`
      lists Windows, macOS and Linux; only then is it published as the latest release. Before that,
      players' apps and the site keep seeing the previous release;
@@ -132,16 +101,16 @@ download, plus the updater's own files (`latest.json`, the `.sig` files, `.app.t
 ### Hotfix on a patch day (about 30 minutes, most of it waiting for builds)
 
 1. Branch `hotfix/<what>` from `main`, fix, and cut the patch build with
-   `node scripts/release.mjs "<next name>" 0.12.1`. Pull request into `main`;
+   `node scripts/release.mjs "<next name>" 1.1.1`. Pull request into `main`;
    **App tests** and **Cloud tests** must pass.
-2. Merge. **Release on main** tags `v0.12.1`, runs the updater self-test and publishes the
+2. Merge. **Release on main** tags `v1.1.1`, runs the updater self-test and publishes the
    release (about 35 minutes), then merges `main` back into `dev` by itself.
 
 ### What never needs an app release
 
 The app only carries code. Everything players see change from day to day comes from the website:
 
-- filters, looks, item tiers, strictness rules, sounds and prices: built by the site (a deploy of
+- filters, looks, item tiers, strictness rules and sounds: built by the site (a deploy of
   `main`, or the site's own 30-minute job) and downloaded by the app on its schedule;
 - the lists the app shows (looks, classes, release notes): read from poe2filters.com.
 
@@ -187,7 +156,9 @@ refuse every later update. If the private key is ever lost or leaked, see `SECRE
   `node scripts/release.mjs "Beta V6" 0.8.0` on `release/adaptive-filtering` (from `dev`), merged
   into `main` when every check passed, then synced back into `dev`. The app tag `v0.8.0` is pushed
   from the owner's PC after his OK. The rule for everything else stays: nothing goes to `main` without
-  The owner's go-ahead.
+  the owner's go-ahead.
 - **2026-12-11, Beta V10 (app build 0.12.0), the quality fixes.** The first release cut without a
   PC: merged into `main` and tagged, built and published by **Release on main**. The owner gave full
   control to merge and release on 2026-12-11.
+- **2026-12-30, Beta V17 (app build 0.17.0).** The last Beta release. Every release, with what changed, is in
+  [CHANGELOG.md](CHANGELOG.md).

@@ -15,10 +15,21 @@ How this file is written (scripts/changelog.mjs reads it; `node scripts/changelo
 
 ## Unreleased
 
+PoE2 Filters is out of beta. This is Version 1.0, the first full official release of the website and the desktop app.
+
+### Changed
+
+- [App] [Website] Adaptive Filtering is no longer a Beta feature: it's a full part of the app. It works as before, and your settings stay.
+- [App] [Website] Releases are now called Version 1.0, 1.1 and so on. If you have a Beta installed, the app updates itself to Version 1.0, and your settings and filters stay as they are.
+
 ### Fixed
 
+- [Website] The questions and answers are up to date again, in all six languages: how filters rank currency (their own fixed tiers, not trade prices), what they support in Path of Exile 2 1.0, and how Adaptive Filtering follows several characters by itself.
+- [Website] The editor's footer shows the current release name instead of Beta V1.
 - [Website] Every filter's own page can show up in search engines. Before, search engines saw "This filter isn't here any more" on those pages and left them out.
 - [Website] When a filter page can't load because of a connection problem or a busy moment, it says so and offers to try again, instead of saying the filter is gone.
+
+Note: Version 1.0 is PoE2 Filters' own version number. It isn't the same as Path of Exile 2's 1.0, which every filter already supports.
 
 ## Beta V17 - 2026-12-30
 <!-- build: 0.17.0 -->

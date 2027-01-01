@@ -59,7 +59,7 @@ export const PAGE_META: Record<Exclude<Lang, "en">, Record<(typeof TRANSLATED_PA
       description: "Instale um filtro de loot de PoE2 no Windows, Mac, Linux, Steam Deck, PlayStation ou Xbox, escolha o rigor certo e mantenha seu filtro atualizado. Passos simples e respostas diretas.",
     },
     "/adaptive": {
-      title: 'Adaptive Filtering (Beta): um filtro de loot que se adapta ao seu nível e à sua classe - PoE2 Filters',
+      title: 'Adaptive Filtering: um filtro de loot que se adapta ao seu nível e à sua classe - PoE2 Filters',
       description: 'Escolha qualquer filtro de loot uma vez. O app gratuito para PC lê o log local do jogo, acompanha seu nível, área e classe e mantém o filtro ajustado. Você clica em Reload. Para jogadores de PC.',
     },
     "/report": {
@@ -81,7 +81,7 @@ export const PAGE_META: Record<Exclude<Lang, "en">, Record<(typeof TRANSLATED_PA
       description: "Instala un filtro de loot de PoE2 en Windows, Mac, Linux, Steam Deck, PlayStation o Xbox, elige el nivel de rigor adecuado y mantén tu filtro al día. Pasos claros y respuestas directas.",
     },
     "/adaptive": {
-      title: 'Adaptive Filtering (Beta): un filtro de botín que se adapta a tu nivel y a tu clase - PoE2 Filters',
+      title: 'Adaptive Filtering: un filtro de botín que se adapta a tu nivel y a tu clase - PoE2 Filters',
       description: 'Elige cualquier filtro de botín una vez. La app gratuita de escritorio lee el registro local del juego, sigue tu nivel, zona y clase y mantiene el filtro ajustado. Tú haces clic en Reload. Para jugadores de PC.',
     },
     "/report": {
@@ -103,7 +103,7 @@ export const PAGE_META: Record<Exclude<Lang, "en">, Record<(typeof TRANSLATED_PA
       description: "Einen PoE2-Lootfilter unter Windows, Mac, Linux, Steam Deck, PlayStation oder Xbox installieren, die passende Strenge wählen und den Filter aktuell halten. Klare Schritte und Antworten.",
     },
     "/adaptive": {
-      title: 'Adaptive Filtering (Beta): ein Lootfilter, der sich an Level und Klasse anpasst - PoE2 Filters',
+      title: 'Adaptive Filtering: ein Lootfilter, der sich an Level und Klasse anpasst - PoE2 Filters',
       description: 'Wähle einmal einen beliebigen Lootfilter. Die kostenlose Desktop-App liest das lokale Log des Spiels, folgt Level, Gebiet und Klasse und hält den Filter passend. Du klickst auf Reload. Für PC-Spieler.',
     },
     "/report": {
@@ -125,7 +125,7 @@ export const PAGE_META: Record<Exclude<Lang, "en">, Record<(typeof TRANSLATED_PA
       description: "Установка фильтра лута PoE2 на Windows, Mac, Linux, Steam Deck, PlayStation и Xbox, выбор строгости и обновление фильтра. Простые шаги и ответы.",
     },
     "/adaptive": {
-      title: 'Adaptive Filtering (Beta): лут-фильтр, который подстраивается под уровень и класс - PoE2 Filters',
+      title: 'Adaptive Filtering: лут-фильтр, который подстраивается под уровень и класс - PoE2 Filters',
       description: 'Выберите любой лут-фильтр один раз. Бесплатное приложение читает локальный лог игры, следит за уровнем, областью и классом и держит фильтр в соответствии с ними. Вы нажимаете Reload. Для игроков на ПК.',
     },
     "/report": {
@@ -147,7 +147,7 @@ export const PAGE_META: Record<Exclude<Lang, "en">, Record<(typeof TRANSLATED_PA
       description: "Windows, Mac, Linux, 스팀 덱, 플레이스테이션, Xbox에서 PoE2 아이템 필터를 설치하고, 알맞은 엄격도를 고르고, 필터를 최신으로 유지하는 방법. 쉬운 단계와 답변.",
     },
     "/adaptive": {
-      title: 'Adaptive Filtering (Beta): 레벨과 직업에 맞춰 바뀌는 루트 필터 - PoE2 Filters',
+      title: 'Adaptive Filtering: 레벨과 직업에 맞춰 바뀌는 루트 필터 - PoE2 Filters',
       description: '루트 필터를 한 번만 고르세요. 무료 데스크톱 앱이 게임의 로컬 로그를 읽고 레벨, 지역, 직업에 맞게 필터를 유지합니다. Reload만 누르면 됩니다. PC 플레이어용.',
     },
     "/report": {

@@ -9,9 +9,9 @@ other UI names (translations note, 2026-12-09), with a translated explanation be
 
 | Page | Content |
 |---|---|
-| `/adaptive` (+ `/pt/adaptive` …) | "How Adaptive Filtering works" (Beta). Hero: reads your local log → knows area, level, class, ascendancy → adjusts your filter → you click Reload. Diagram (four boxes + arrows, drawn in HTML/CSS). The seven parts working together (Level Awareness, Class Awareness, Adaptive Intensity, your look, Always Show Valuables, Why Hidden, Reload Alert). Five examples. Live preview with Why Hidden. The 3 steps incl. in-game Reload. GGG rules section. PC-only note. Console section. Privacy note. Beta/community message. FAQ. Hidden demo slot. |
+| `/adaptive` (+ `/pt/adaptive` …) | "How Adaptive Filtering works". Hero: reads your local log → knows area, level, class, ascendancy → adjusts your filter → you click Reload. Diagram (four boxes + arrows, drawn in HTML/CSS). The seven parts working together (Level Awareness, Class Awareness, Adaptive Intensity, your look, Always Show Valuables, Why Hidden, Reload Alert). Five examples. Live preview with Why Hidden. The 3 steps incl. in-game Reload. GGG rules section. PC-only note. Console section. Privacy note. "Help make it better" message. FAQ. Hidden demo slot. |
 | `/lootsync`, `/auto-strictness` (+ prefixes) | 301 → `/adaptive`. |
-| `/` | The LootSync section becomes Adaptive Filtering (Beta), with the hidden demo slot and "Latest update" link to /changelog. |
+| `/` | The LootSync section becomes Adaptive Filtering, with the hidden demo slot and "Latest update" link to /changelog. |
 | `/desktop` | Section renamed; PC-only wording. |
 | `/console` | New section "What about Adaptive Filtering?" + the owner's message + static leveling-to-endgame versions with a manual class pick, labeled "static version". |
 | `/report` | Report a Bug + Feedback & Suggestions form (see below). Linked in header menu ("Report a bug"), footer, /about, /adaptive. |
@@ -23,7 +23,7 @@ other UI names (translations note, 2026-12-09), with a translated explanation be
 - PC-only: "Adaptive Filtering is only for PC players (Windows, macOS, Linux and Steam Deck in desktop mode) using the
   desktop app, because it reads the game's log file on your computer."
 - Console: "I'm exploring different ways to bring more of this to console players and will keep everyone updated."
-- Beta: "Adaptive Filtering is in Beta. I've tested it in every way I can and I'm doing my best to keep the website
+- Help make it better (the Beta label was dropped for Version 1.0 of PoE2 Filters): "I've tested it in every way I can and I'm doing my best to keep the website
   and every filter updated. If anything doesn't work as expected, please report it. Suggestions, enhancements and
   changes are very welcome, and I'm happy to work with anyone who wants to help make the app better."
 - Privacy: "The log is read on your computer and never uploaded. Adaptive Filtering sends nothing about your
