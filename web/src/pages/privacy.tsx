@@ -4,7 +4,7 @@ import { DocBox, DocPage } from "@/components/doc-page";
 export default function Privacy() {
   return (
     <DocPage title="Privacy policy" lead="In short: I keep only what's needed to run PoE2 Filters, there are no accounts, I don't track you, and your filters stay on your own computer.">
-      <p className="text-sm text-tertiary">Last updated: December 10, 2026 (publishing was removed; Adaptive Filtering and the Report page were added).</p>
+      <p className="text-sm text-tertiary">Last updated: December 31, 2026 (the tester pass is now only for the site's admin page; nothing else about what is stored changed).</p>
       <DocBox align="start" title="Who runs PoE2 Filters">
         <p>PoE2 Filters (poe2filters.com and the PoE2 Filters desktop app) is a free fan project, built and run by one developer. For anything about your privacy, email <a href="mailto:contact@poe2filters.com">contact@poe2filters.com</a>.</p>
       </DocBox>
@@ -16,7 +16,7 @@ export default function Privacy() {
           <li><b>Download counts</b>: to count each download once per person per day, a one-way hash made from your IP address is kept for 8 days. It can't be turned back into your IP address.</li>
           <li><b>Old publisher profiles</b>: publishing filters ended on December 10, 2026. If you made a publisher profile before then, its display name, avatar, tag, the filters you published, and any ratings and reports are still stored, but they're no longer shown or used. Email me and I'll delete yours.</li>
           <li><b>Bug reports and feedback</b>: what you write on the Report page is stored so I can read it and fix things: your message, the details you chose to add and, only if you give one, a way to contact you. To limit abuse, a one-way hash made from your IP address is kept with it for 8 days. Reports may be copied to the project's public issue list on GitHub without your contact details. Email me to have a report deleted.</li>
-          <li><b>Tester pass</b> (private beta only): a code-derived pass in a cookie, or in the desktop app's system keychain.</li>
+          <li><b>Tester pass</b> (only if you were given a tester code): a code-derived pass in a cookie, or in the desktop app's system keychain.</li>
           <li><b>Visit counts</b>: the website uses Cloudflare Web Analytics to count page views and measure how fast pages load. It sets no cookies, doesn't use your IP address to identify you, and doesn't follow you across other sites. I only see totals (for example, views per page and country). The desktop app doesn't use it.</li>
           <li><b>Log data</b>: like any website, the servers see your IP address and browser details when you visit. They're used only to keep the service running (for example to stop abusive request rates) and in short-lived error logs.</li>
         </ul>

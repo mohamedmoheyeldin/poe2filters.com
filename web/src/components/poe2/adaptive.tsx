@@ -1,5 +1,5 @@
 /**
- * Adaptive Filtering (Beta): the desktop app keeps any filter fitted to the character's level,
+ * Adaptive Filtering: the desktop app keeps any filter fitted to the character's level,
  * area and class. The headline feature on the home page (short) and /desktop (full: steps,
  * which filters, why it's safe). Words: i18n/adaptive.ts.
  */
@@ -12,11 +12,6 @@ import { rich } from "@/i18n/rich";
 
 const T = t(ADAPTIVE);
 const bullets = (items: string[]) => items.map((x) => <li key={x}>{rich(x)}</li>);
-
-/** The small "Beta" mark that goes next to the feature's name. */
-export function BetaTag() {
-  return <span className="ad-beta-tag">Beta</span>;
-}
 
 /** The four setup steps (also on /adaptive). */
 export function AdaptiveSteps() {

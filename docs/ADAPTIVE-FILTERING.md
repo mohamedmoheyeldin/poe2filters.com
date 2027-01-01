@@ -1,4 +1,4 @@
-# Adaptive Filtering (Beta)
+# Adaptive Filtering
 
 One filter that adapts as you play. It replaces "Match my character" and LootSync. For PC players,
 in the desktop app. Off unless the player turns it on.
@@ -16,7 +16,7 @@ Names, used exactly like this everywhere: **Adaptive Filtering** (short label "A
 | App glue: settings, migration from LootSync, data pack download and check, gated writes with backup, Reload Alert layers, diagnostics | `src-tauri/src/adaptive.rs` | Apache 2.0 |
 | App screens | `ui/index.html` (`#adaptive-panel`, dialogs), `ui/adaptive.js`, `ui/alert.*` (corner alert window) | Apache 2.0 |
 | Website | `/adaptive` (`web/src/pages/adaptive.tsx`, `web/src/i18n/adaptive.ts`), `/report`, `/changelog` | Apache 2.0 |
-| Data pack on the site | `/data/adaptive/latest.json` + `pack.json`, written by `scripts/adaptive-pack.mjs build` during the site build | proprietary |
+| Data pack on the site | `/data/adaptive/latest.json` + `pack.json`, written by `scripts/adaptive-pack.ts build` during the site build | proprietary |
 | Specs and research | [docs/adaptive-filtering/](adaptive-filtering/) (00 to 11) | |
 
 ## The rules it lives by
@@ -53,8 +53,8 @@ to the last good pack or the bundled one. The data version is shown in the app. 
 
 ```sh
 # edit data/adaptive/pack.json, then
-node scripts/adaptive-pack.mjs bump      # new version (date-based)
-node scripts/adaptive-pack.mjs check     # same check CI runs
+node scripts/adaptive-pack.ts bump      # new version (date-based)
+node scripts/adaptive-pack.ts check     # same check CI runs
 cd src-tauri/adaptive && cargo test      # the simulations must still pass
 # add a [Data] entry to docs/CHANGELOG.md; merging to main publishes it with the site
 ```

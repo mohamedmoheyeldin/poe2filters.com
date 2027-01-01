@@ -18,6 +18,9 @@ Hold Alt on PC (or press L3 on a controller). Nothing is ever deleted: hidden it
 **Will a filter hide something valuable?**
 Stricter filters hide cheap currency and plain gear on purpose, which is the point. Items the filter doesn't know yet, such as new items after a patch, always show. If you miss something, drop one strictness level or hold Alt.
 
+**Do the filters support Path of Exile 2 1.0?**
+Yes, including the Duelist and Shadow classes, swords, daggers, traps and the new shield types. (The game and this project number their versions separately: "Path of Exile 2 1.0" is the game, "Version 1.0" is a release of PoE2 Filters.)
+
 ## Keeping it current
 
 **How do I keep my filter up to date?**
@@ -27,7 +30,7 @@ Item tiers are updated during a league as new items arrive. The desktop app upda
 Yes, with [Adaptive Filtering](Adaptive-Filtering) in the desktop app, on PC. You press the reload button in the game's options when it tells you.
 
 **How do filters know what currency is worth?**
-Each poe2filters.com filter starts from the site's own item tiers, then checks trade prices once a day and moves currency, omens, essences, runes, soul cores and fragments up when they become valuable. A cheap day on the market never hides an item the filter normally shows. Prices currently come from a public trade-price service, listed on the [Credits](https://poe2filters.com/about#credits) page. The plan is to switch to Grinding Gear Games' official Currency Exchange data once the developer application is approved.
+Every poe2filters.com filter uses the site's own item tiers, judged by rarity and usefulness, not by trade prices. Want something higher or lower? Move it in [the editor](The-Filter-Editor)'s tier lists. The plan is to use Grinding Gear Games' official Currency Exchange data once the developer application is approved.
 
 ## The desktop app
 

@@ -7,7 +7,7 @@
 import { APP_RELEASES } from "./shared/app-releases";
 import { CHANGELOG } from "./shared/changelog-data";
 import type { Env } from "./types";
-import { starters } from "./community/listed";
+import { OWN_FILTER_PREFIX, starters } from "./community/listed";
 import { betaOn } from "./util/beta";
 import { faqFor } from "./shared/guide";
 import { HTML_LANG, isTranslated, LANGS, localPath, OG_LOCALE, PAGE_META, splitLang, TRANSLATED_PAGES, type Lang } from "./shared/i18n";
@@ -16,7 +16,7 @@ import { STRICTNESS_NAMES, type Strictness } from "./shared/lists";
 export const SITE_NAME = "PoE2 Filters";
 const SHARE_IMAGE = "/img/share-card.jpg";
 const DEFAULT_DESC =
-  "Free Path of Exile 2 loot filters: pick one, preview it like in game, customize every rule and keep it up to date.";
+  "300+ free PoE 2 loot filters, updated for 1.0, for every class and strictness. See each one on real loot before you download. PC, PlayStation and Xbox.";
 
 export interface PageMeta {
   title: string;
@@ -34,7 +34,7 @@ export interface PageMeta {
 
 /** Pages people should find in search, with their title and description. */
 export const STATIC_PAGES: Record<string, { title: string; description: string; priority: number }> = {
-  "/": { title: `${SITE_NAME} - Free Path of Exile 2 Loot Filters, Always Up to Date`, description: DEFAULT_DESC, priority: 1 },
+  "/": { title: `${SITE_NAME} - Free Loot Filters for Path of Exile 2 (1.0)`, description: DEFAULT_DESC, priority: 1 },
   "/filters": {
     title: `Browse Path of Exile 2 loot filters - ${SITE_NAME}`,
     description: "Hundreds of ready-made PoE2 loot filters for every class, stage and strictness, all made and kept up to date by poe2filters.com. Preview any of them before you download.",
@@ -51,7 +51,7 @@ export const STATIC_PAGES: Record<string, { title: string; description: string; 
     priority: 0.8,
   },
   "/adaptive": {
-    title: `Adaptive Filtering (Beta): a loot filter that adapts to your level and class - ${SITE_NAME}`,
+    title: `Adaptive Filtering: a loot filter that adapts to your level and class - ${SITE_NAME}`,
     description: "Pick any loot filter once. The free desktop app reads the game's local log, follows your level, area and class, and keeps your filter fitted to them. You click Reload. For PC players.",
     priority: 0.9,
   },
@@ -72,7 +72,7 @@ export const STATIC_PAGES: Record<string, { title: string; description: string; 
   },
   "/desktop/whats-new": {
     title: `What's new in the desktop app - ${SITE_NAME}`,
-    description: "Release notes for the PoE2 Filters desktop app: what changed in each version, newest first, starting with Beta V1.",
+    description: "Release notes for the PoE2 Filters desktop app: what changed in each version, newest first.",
     priority: 0.5,
   },
   "/console": {
@@ -333,13 +333,40 @@ export async function withPageMeta(res: Response, env: Env, path: string, reqOri
     .transform(res);
 }
 
-/** robots.txt: closed while the beta gate is on, open with the sitemap after. */
+/**
+ * Crawlers that collect pages to train AI models (AI-POLICY.md: AI is welcome, training is not).
+ * "__usage_ai-training" is the shared opt-out token that several AI companies agreed on; it is still
+ * a draft, so the known training crawlers are named too. Leave AI search and assistant fetchers
+ * (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User...) out: those are welcome.
+ */
+const AI_TRAINING_AGENTS = [
+  "__usage_ai-training",
+  "GPTBot",
+  "ClaudeBot",
+  "Google-Extended",
+  "Applebot-Extended",
+  "Amazonbot",
+  "Bytespider",
+  "CCBot",
+  "meta-externalagent",
+];
+
+/** robots.txt: closed while the beta gate is on, open with the sitemap after, never open to AI training. */
 export function robots(env: Env, reqOrigin: string): Response {
   const body = betaOn(env)
     ? "User-agent: *\nDisallow: /\n"
     : [
+        "# AI search and assistants are welcome here. Training AI models on this site is not.",
+        "# https://github.com/mohamedmoheyeldin/poe2filters.com/blob/main/AI-POLICY.md",
+        ...AI_TRAINING_AGENTS.map((a) => `User-agent: ${a}`),
+        "Disallow: /",
+        "",
         "User-agent: *",
+        "Content-Signal: search=yes, ai-input=yes, ai-train=no",
         "Allow: /",
+        // The site's own filter pages draw themselves from these answers. Closed to crawlers, each of
+        // those pages looked like "this filter isn't here" to Google, which filed them as missing.
+        `Allow: /api/filters/${OWN_FILTER_PREFIX}`,
         "Disallow: /api/",
         "Disallow: /admin",
         "Disallow: /embed/",

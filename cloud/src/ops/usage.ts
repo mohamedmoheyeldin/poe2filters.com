@@ -342,7 +342,7 @@ export function recipient(value: string | undefined): string | null {
   return value?.split(/[\s<>"',;]+/).find(isEmail) ?? null;
 }
 
-async function sendEmail(env: Env, subject: string, text: string): Promise<boolean> {
+export async function sendEmail(env: Env, subject: string, text: string): Promise<boolean> {
   const to = recipient(env.ALERT_EMAIL_TO);
   if (!env.ALERT_EMAIL || !to) return false;
   try {

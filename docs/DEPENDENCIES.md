@@ -6,12 +6,11 @@ Every library, data source and asset in use, with its license and why. Versions 
 
 | What | License | Why |
 |---|---|---|
-| the base filter the earlier filter source | See the repository's LICENSE | The base for every filter. Credited on every derived filter and in the footer. |
 | Fonts: Inter, Cinzel, Alegreya SC (self-hosted, `cloud/public/fonts`) | SIL Open Font License 1.1 | UI text, headings, loot labels. |
 | Untitled UI free React components (copied into `web/src/components`) | MIT | Website UI. |
 | Logo and app icons | The owner's own | Branding. |
 | Preview grounds and sounds | Our own (canvas drawing, WebAudio synthesis) | No game art or audio is shipped. |
-| Cloudflare Turnstile (service, free) | Cloudflare terms | Robot check when making a publisher profile and when publishing. Off until `TURNSTILE_SITE_KEY` and the `TURNSTILE_SECRET` secret are set. Its script loads only on those pages. |
+| Cloudflare Turnstile (service, free) | Cloudflare terms | Robot check for the retired publishing pages. Nothing uses it now. Off until `TURNSTILE_SITE_KEY` and the `TURNSTILE_SECRET` secret are set. Its script loads only on those pages. |
 
 ## Website (`web/package.json`)
 
@@ -50,7 +49,7 @@ Every library, data source and asset in use, with its license and why. Versions 
 | ureq | MIT / Apache-2.0 | HTTP |
 | sha1 | MIT / Apache-2.0 | Git blob hashes (matches GitHub's) |
 | dirs | MIT / Apache-2.0 | Documents folder |
-| keyring | MIT / Apache-2.0 | Stores the publisher key in the OS keychain |
+| keyring | MIT / Apache-2.0 | Keeps the sign-in for account sync in the OS keychain (sync is off until GGG approves it) |
 | getrandom | MIT / Apache-2.0 | Random values |
 
 ## How dependencies are kept current

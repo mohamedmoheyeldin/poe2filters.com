@@ -13,6 +13,27 @@ describe("search and sharing", () => {
     expect(txt).toContain("Disallow: /api/");
   });
 
+  it("crawlers can load what a filter page draws itself from, and the answers stay out of results", async () => {
+    const w = await world();
+    // Without this rule every /f/ page drew "couldn't load" for Google, which filed it as missing.
+    expect(await (await request(w, "/robots.txt")).text()).toContain("\nAllow: /api/filters/flt_p2f\n");
+    expect((await request(w, "/api/health")).headers.get("x-robots-tag")).toBe("noindex");
+    expect((await request(w, "/guide")).headers.get("x-robots-tag")).toBeNull();
+  });
+
+  it("robots.txt turns AI training away and keeps search and AI assistants welcome", async () => {
+    const txt = await (await request(await world(), "/robots.txt")).text();
+    const groups = txt.split("\n\n").filter((g) => g.includes("User-agent:"));
+    expect(groups).toHaveLength(2);
+    const [training, everyone] = groups as [string, string];
+    for (const agent of ["__usage_ai-training", "GPTBot", "ClaudeBot", "Google-Extended"]) expect(training).toContain(`User-agent: ${agent}\n`);
+    expect(training).toMatch(/\nDisallow: \/$/);
+    expect(everyone).toContain("User-agent: *\n");
+    expect(everyone).toContain("ai-train=no");
+    expect(everyone).toContain("\nAllow: /\n");
+    for (const agent of ["Googlebot", "OAI-SearchBot", "ChatGPT-User", "Claude-User", "Claude-SearchBot"]) expect(txt).not.toContain(agent);
+  });
+
   it("the sitemap lists the public pages and every live filter", async () => {
     const w = await world();
     await release(w, "a".repeat(40), "0.10.4");

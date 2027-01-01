@@ -7,27 +7,27 @@ Each one is set by you with a command that reads the value from a file or prompt
 
 | Secret | Where | Needed for | Status |
 |---|---|---|---|
-| `TAURI_SIGNING_PRIVATE_KEY` | GitHub repo secret | Signing app updates (v0.4.0+) | **To do** |
-| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | GitHub repo secret | Same | **To do** |
-| `SIGNPATH_API_TOKEN` | GitHub repo secret | Windows code signing (SignPath) | After SignPath approves |
-| `SIGNPATH_ORGANIZATION_ID` | GitHub repo **variable** | Same; switches Windows signing on | After SignPath approves |
-| `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` | GitHub repo secrets | Mac signing (Developer ID) | **To do** |
-| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | GitHub repo secrets | Mac notarization | **To do** |
+| `TAURI_SIGNING_PRIVATE_KEY` | GitHub repo secret | Signing app updates | Set |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | GitHub repo secret | Same | Set |
+| `SIGNPATH_API_TOKEN` | GitHub repo secret | Windows code signing (optional) | Not set: Windows installers are not code signed yet |
+| `SIGNPATH_ORGANIZATION_ID` | GitHub repo **variable** | Same; switches Windows signing on | Not set |
+| `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` | GitHub repo secrets | Mac signing (Developer ID) | Not set: the Mac app is signed ad hoc |
+| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | GitHub repo secrets | Mac notarization | Not set |
 | `TAURI_SIGNING_PRIVATE_KEY` (+ password) in the **deploy** job | Same two GitHub repo secrets, read by `ci.yml` | Signing the Adaptive Filtering data pack during the site build. Without them the pack is published unsigned and apps keep their built-in pack. | Uses the secrets above |
 | `REPORTS_GITHUB_TOKEN` | Worker secret (optional) | Filing /report messages as GitHub issues (fine-grained token: this repository, Issues read and write). Without it reports are stored and, if alert email is set, emailed. | **To do (optional)** |
-| `SONAR_TOKEN` | GitHub repo secret | SonarQube Cloud code quality scan (the scan job in `ci.yml`). Made on sonarcloud.io under My Account > Security. Without it the scan is skipped. | **To do** |
+| `SONAR_TOKEN` | GitHub repo secret | SonarQube Cloud code quality scan (the scan job in `ci.yml`). Made on sonarcloud.io under My Account > Security. Without it the scan is skipped. | Set |
 | `CLOUDFLARE_API_TOKEN` | GitHub repo secret | CI deploys of the cloud Worker | Set (2026-12-07) |
 | `CLOUDFLARE_ACCOUNT_ID` | GitHub repo secret | Same, and the Cloudflare usage report | Set (2026-12-07) |
-| `CF_ANALYTICS_TOKEN` | GitHub repo secret **and** Worker secret | Cloudflare usage report and usage alert emails (read-only: Account Analytics Read) | **To do** ([USAGE-ALERTS.md](USAGE-ALERTS.md)) |
-| `CF_ACCOUNT_ID` | Worker secret | Usage alert emails | **To do** |
-| `ALERT_EMAIL_TO` | Worker secret | Usage alert emails (a verified Email Routing address) | **To do** |
+| `CF_ANALYTICS_TOKEN` | GitHub repo secret **and** Worker secret | Cloudflare usage report and usage alert emails (read-only: Account Analytics Read) | Set ([USAGE-ALERTS.md](USAGE-ALERTS.md)) |
+| `CF_ACCOUNT_ID` | Worker secret | Usage alert emails | Set |
+| `ALERT_EMAIL_TO` | Worker secret | Usage alert emails (a verified Email Routing address) | Set |
 | `TOKEN_KEY_V1` | Worker secret | Encrypting GGG tokens at rest | Set |
 | `SESSION_PEPPER` | Worker secret | Hashing session/device tokens, tester passes | Set |
 | `GITHUB_TOKEN` | Worker secret | Required: GitHub refuses anonymous requests from Cloudflare | Set (renew yearly) |
 | `GGG_CLIENT_SECRET` | Worker secret | GGG OAuth (confidential client) | After GGG approves the app |
-| `BETA_TESTERS` | Worker secret | Private beta: hashes of tester codes (`npm run tester-code`) | Set (via `npm run tester-code`) |
+| `BETA_TESTERS` | Worker secret | Opens `/admin`, and the whole site while `BETA_GATE` is on: hashes of tester codes (`npm run tester-code`) | Set (via `npm run tester-code`) |
 
-## 1. App update signing (do this before releasing v0.4.0)
+## 1. App update signing (set)
 
 The app only installs updates signed with this key. The public half is in
 `src-tauri/tauri.conf.json` (safe to be public). The private half and its password are on your PC:
@@ -65,8 +65,9 @@ three are set.
 After GGG approves the application: `npx wrangler secret put GGG_CLIENT_SECRET`, put the
 client ID in `wrangler.jsonc` → `GGG_CLIENT_ID`, and set `GGG_DEMO` to `"off"`.
 
-**Private beta testers (`BETA_TESTERS`).** While `BETA_GATE` is `"on"` in `wrangler.jsonc` (the
-default), only testers get past the "Private beta" page, the API, sign-in and the app's Cloud Sync
+**Tester codes (`BETA_TESTERS`).** The private beta ended on 2026-12-08: `BETA_GATE` is `"off"` in
+`wrangler.jsonc` and the site is open to everyone. The codes still open `/admin` for the names in
+`ADMIN_TESTERS`, and the gate stays as a way to close the site quickly. While it is `"on"`, only testers get past the "Private beta" page, the API, sign-in and the app's Cloud Sync
 panel. Manage testers with one command (inside `cloud/`, with `npx wrangler login` done):
 
 ```sh
@@ -83,7 +84,7 @@ poe2filters.com itself, so nothing is copied by hand. A lost code can't be recov
 make a new one.
 
 Testers enter the code once, in the app's Cloud Sync panel or on the website. Wrong codes are
-limited to 5 tries a minute per IP. To open cloud sync to everyone, set `BETA_GATE` to `"off"` and deploy.
+limited to 5 tries a minute per IP.
 
 **Token key rotation:** add `TOKEN_KEY_V2` and set `TOKEN_KEY_CURRENT` to `"2"` in `wrangler.jsonc`.
 Rows sealed with V1 still open, and are re-sealed with V2 on their next refresh. Remove V1 only once no
@@ -155,18 +156,7 @@ gh secret set APPLE_TEAM_ID --repo mohamedmoheyeldin/poe2filters.com
 
 Delete `cert.p12` and `cert-base64.txt` afterwards (keep a backup of the `.p12` in your password manager).
 
-## Releases: one quirk
+## Releases
 
-On this repo, the workflow's built-in token can't create a GitHub release ("Resource not accessible
-by integration"), even with `contents: write`. It can upload files to a release that already exists.
-So for each app version, push the tag, then create the release with your own login right away.
-The build takes several minutes before it uploads, so the release is there in time:
-
-```sh
-git tag -a v0.4.0 -m "PoE2 Filter 0.4.0"
-git push origin v0.4.0
-gh release create v0.4.0 --verify-tag --title "PoE2 Filter 0.4.0" --notes "..."
-```
-
-If the build finishes first and fails at "create a release", create the release and re-run the failed jobs:
-`gh run rerun <run-id> --failed`.
+Nobody pushes a tag or creates a GitHub release by hand: a merge into `main` does it
+([RELEASE.md](RELEASE.md#app-releases-the-short-path)).

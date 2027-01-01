@@ -7,7 +7,7 @@ fix the page, not the rule. Changing a rule needs the owner's OK, and goes here 
 ## Tokens
 
 Every value below comes from the design tokens in [`design/tokens/`](../design/tokens) (W3C Design
-Tokens format: primitive, semantic and component tiers). `node design/build-tokens.mjs` turns them
+Tokens format: primitive, semantic and component tiers). `node design/build-tokens.ts` turns them
 into [`cloud/public/tokens.css`](../cloud/public/tokens.css) (`--p2-*`: fonts, type scale, colors
 and their roles, spacing, radii, control sizes, motion) and `ui/tokens.css` for the desktop app.
 `tokens.css` is served at `/tokens.css` for the editor and the plain pages, and imported into the

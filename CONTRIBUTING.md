@@ -28,7 +28,7 @@ the item tiers and rules are in `cloud/src/filter/own/`.
 
 ## Run it
 
-**Desktop app** (needs Rust and Node 20+):
+**Desktop app** (needs Rust and Node 22.18+):
 
 ```sh
 npm ci
@@ -36,12 +36,12 @@ npm run dev        # opens the app with live reload
 cd src-tauri && cargo test
 ```
 
-**Website / cloud service** (needs Node 20+):
+**Website / cloud service** (needs Node 22.18+):
 
 ```sh
 cd cloud
 npm ci
-npm test           # 110+ tests in the Workers runtime, with a mock GGG and GitHub
+npm test           # in the Workers runtime, with a mock GGG and GitHub
 npm run typecheck
 npm run dev        # local site at http://localhost:8787
 ```
@@ -71,7 +71,8 @@ These come from Grinding Gear Games' developer rules and the project spec (`docs
 3. **Filters are never made public**, never deleted, and updated by ID, never duplicated.
 4. **Every GGG call goes through the one throttle** (`cloud/src/ggg/ratelimit.ts`) and follows the
    rate-limit headers. No polling GGG.
-5. **No third-party scripts, analytics, ads or trackers** on the website.
+5. **No ads, trackers or third-party scripts** on the website. The one exception is Cloudflare Web Analytics,
+   a cookieless visit counter described in the privacy policy.
 6. Keep the notice *"This site is fan-made and not affiliated with Grinding Gear Games in any way."* visible.
 
 ## Pull requests
@@ -87,13 +88,15 @@ These come from Grinding Gear Games' developer rules and the project spec (`docs
 - Labels are added to your pull request by themselves from the files it changes. If it ends up
   without a `type:` label, pick one (bug, feature, chore…). How labels work: [docs/LABELS.md](docs/LABELS.md).
 - Every pull request adds its entries to `docs/CHANGELOG.md` under "Unreleased" (or ticks "No
-  user-facing change" in the template). `node scripts/changelog.mjs check` verifies the format.
+  user-facing change" in the template). `node scripts/changelog.ts check` verifies the format.
 - **Keep the wiki current.** The [wiki](../../wiki)'s pages are the files in `docs/wiki/`. When a change alters what a
   player sees or does (install steps, settings, filters, Adaptive Filtering, sounds, console), or how the project is
   set up, tested or released, update the matching page in the same pull request. Merging into `dev` publishes it.
   See [docs/wiki/README.md](docs/wiki/README.md).
 - By contributing you agree your work is published under the [Apache License 2.0](LICENSE): what
   comes in goes out under the same license.
+- **AI tools are welcome.** Read, understand and test what you send, the same as code you typed yourself.
+  Training AI models on this project is not welcome. See the [AI policy](AI-POLICY.md).
 - **The Adaptive Filtering engine is not open to contributions.** `src-tauri/adaptive/` and
   `data/adaptive/` are proprietary (see their LICENSE files). Pull requests that touch those folders
   are not accepted without Mohamed Moheyeldin's approval and a written assignment or license for
@@ -105,5 +108,5 @@ These come from Grinding Gear Games' developer rules and the project spec (`docs
 - Small, readable functions; comments explain *why*, not *what*.
 - TypeScript: strict mode, no `any` in new code. Rust: `cargo fmt`.
 - UI text: short, plain US English (color, center, license, customize, leveling), no jargon.
-  CI runs `node scripts/us-english.mjs`; `--fix` rewrites British spellings. Game terms spelled
+  CI runs `node scripts/us-english.ts`; `--fix` rewrites British spellings. Game terms spelled
   a fixed way (Body Armours, BaseArmour, the color keyword Grey) are left alone.

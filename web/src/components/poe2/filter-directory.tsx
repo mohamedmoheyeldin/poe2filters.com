@@ -1,5 +1,5 @@
 /** Plain links to every filter page the site makes itself (public/app/data/filter-pages.json,
- *  written at build time by cloud/scripts/prerender.mjs). They're how search engines and players
+ *  written at build time by cloud/scripts/prerender.ts). They're how search engines and players
  *  reach those pages without the sitemap: the cards on /filters open a panel, not a page. */
 import { useEffect, useState } from "react";
 import { Section } from "@/components/site-shell";

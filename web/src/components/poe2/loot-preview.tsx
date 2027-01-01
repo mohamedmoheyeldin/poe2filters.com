@@ -18,7 +18,7 @@ import { cx } from "@/utils/cx";
 import { ItemLabel, MinimapIcon, type LabelInfo } from "./item-label";
 
 import { BACKGROUNDS } from "@filter/ground";
-// The ground, mist and minimap pictures are painted once ahead of time (scripts/ground-textures.mjs):
+// The ground, mist and minimap pictures are painted once ahead of time (scripts/ground-textures.ts):
 // painting them here cost the page up to seconds of work on every new ground.
 import { fogTile, groundTile, minimapTile } from "@filter/ground-tex";
 export { BACKGROUNDS };

@@ -4,7 +4,7 @@ Every issue and pull request carries a few labels, so the lists on GitHub can be
 a change is, which part of the project it touches, how urgent it is and where it stands.
 
 The labels are kept as a file, [`.github/labels.json`](../.github/labels.json). GitHub is made the
-same as the file by `scripts/labels.mjs` (workflow [`labels.yml`](../.github/workflows/labels.yml)).
+same as the file by `scripts/labels.ts` (workflow [`labels.yml`](../.github/workflows/labels.yml)).
 To add, rename or recolor a label, change the file in a pull request; don't edit labels on GitHub.
 
 ## The groups
@@ -44,10 +44,10 @@ GitHub shows issues with those names to people looking for a project to help.
 ## Commands
 
 ```sh
-node scripts/labels.mjs check              # the file is well formed
-node scripts/labels.mjs sync --dry-run     # what would change on GitHub (needs the gh command, signed in)
-node scripts/labels.mjs sync               # make GitHub the same as the file
-node scripts/labels.mjs label-pr 123       # label one pull request now
+node scripts/labels.ts check              # the file is well formed
+node scripts/labels.ts sync --dry-run     # what would change on GitHub (needs the gh command, signed in)
+node scripts/labels.ts sync               # make GitHub the same as the file
+node scripts/labels.ts label-pr 123       # label one pull request now
 ```
 
 Locally, add `--repo mohamedmoheyeldin/poe2filters.com`. A label that is on GitHub but not in the file

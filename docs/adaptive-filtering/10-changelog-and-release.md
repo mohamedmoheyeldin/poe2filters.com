@@ -21,19 +21,19 @@ Plain player-facing sentences; no thresholds or internals.
 
 ## Scripts
 
-- `scripts/changelog.mjs check [--base <ref>]`: fails when files under `src-tauri/`, `ui/`, `web/`, `cloud/src`,
+- `scripts/changelog.ts check [--base <ref>]`: fails when files under `src-tauri/`, `ui/`, `web/`, `cloud/src`,
   `cloud/public`, `data/adaptive/` changed against the base but `## Unreleased` gained no entry, unless the PR body
   / commit says "no user-facing change" (`CHANGELOG_SKIP=1` in CI when the PR body has that phrase). Also fails when
   `data/adaptive/` changed without a "Filters & data packs" entry.
-- `scripts/changelog.mjs json`: parses the file to `cloud/src/shared/changelog.generated.ts` (used by /changelog,
+- `scripts/changelog.ts json`: parses the file to `cloud/src/shared/changelog.generated.ts` (used by /changelog,
   the feed and What's new). CI checks it is up to date.
-- `scripts/release.mjs <version> --name "Beta V6" [--dry-run]`:
+- `scripts/release.ts <version> --name "Beta V6" [--dry-run]`:
   1. lists merged PRs and commits since the last `v*` tag (`git log <tag>..HEAD --merges` + squash subjects) and
      flags any PR number that no Unreleased line and no "no user-facing change" note accounts for;
   2. moves Unreleased into `## <version> (<name>) - <date>`;
   3. bumps `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `package.json`, `RELEASE_NAME` (main.rs),
      `RELEASE_NAMES` (ui/app.js), `SITE_VERSION` (cloud/src/shared/version.ts), adds the app-releases entry from the
-     [App] lines; regenerates the changelog JSON; runs `check-versions.mjs`;
+     [App] lines; regenerates the changelog JSON; runs `check-versions.ts`;
   4. commits "Release <version>" and creates the tag locally (`--tag`). Pushing the tag is done from the owner's PC.
 
 ## Website and app

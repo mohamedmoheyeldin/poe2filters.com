@@ -18,10 +18,10 @@ Everything a Path of Exile 2 filter can draw or sound, and where our looks use i
 ## Code
 
 - `cloud/src/filter/template.ts`: looks, forms (`flare`, `ghost`, `mark`, `value`, `grow`), alert packs, the four exclusive looks.
-- `cloud/src/filter/sound-library.ts`: the ten sound packs and their slots. Files live in `cloud/public/sounds/` and are made by `design/sounds/make-sounds.py` (fully synthesized, our own). `node cloud/scripts/check-sounds.mjs` checks every file exists.
+- `cloud/src/filter/sound-library.ts`: the ten sound packs and their slots. Files live in `cloud/public/sounds/` and are made by `design/sounds/make-sounds.ts` (fully synthesized, our own). `node cloud/scripts/check-sounds.ts` checks every file exists.
 - `cloud/src/filter/presets.ts`: `applyDefenseRules`. Class data is in `cloud/src/shared/lists.ts`. There is no per-ascendancy feature (removed: too hard to keep correct).
 - `cloud/src/filter/mains.ts`: main filters. /filters shows one card per look; strictness, class and sounds are choices on the card, and the filter is built from them.
-- `cloud/src/filter/looks-more.ts`: 210 generated looks in seven families. Edit `design/looks/palettes-*.txt` and run `design/looks/build-looks.py`.
+- `cloud/src/filter/looks-more.ts`: 210 generated looks in seven families. Edit `design/looks/palettes-*.txt` and run `design/looks/build-looks.ts`.
 - `cloud/src/community/listed.ts`: the site's ready-made filters (261).
 - `cloud/test/filter-toolbox.test.ts`: tests for all of the above.
 
@@ -65,13 +65,15 @@ Left out on purpose:
 
 Keeping it current after a patch:
 
-1. On a PC (cloud machines can't reach pathofexile.com): `node cloud/scripts/check-item-names.mjs`. It lists new items without a tier and fails on any name the game doesn't have.
+The site checks GGG's item list every six hours (`cloud/src/ops/new-items.ts`) and emails the owner when an item has no tier yet, or when an item the filters name is gone. It never changes the filters by itself.
+
+1. On a PC (cloud machines can't reach pathofexile.com): `node cloud/scripts/check-item-names.ts`. It lists new items without a tier and fails on any name the game doesn't have.
 2. Give new items a tier in `dictionary.ts`, fix renamed ones, raise `OWN_BASE_VERSION`.
 3. Run the tests and release. Share-link filters in the desktop app update because their revision includes `OWN_BASE_VERSION`.
 
 Until an item is tiered it still shows in game through the last rule, "New and unknown items".
 
-The game itself has the last word. A name can be on the trade site and in guides and still be refused in a filter: in December 2026 PoE2 refused every filter with `No base types found exactly matching "Crimson Copper"`, although Crimson Iron on the same line loaded. Crimson Copper, Crimson Silver and Crimson Leather (the campaign upgrading forgemarks) are therefore never written and sit in `REMOVED_IN_1_0`, so `test/game-names.test.ts` fails if they come back. When a player reports a "No base types found" error, take the name out of `dictionary.ts` and `GAME_BASE_NAMES`, add it to `REMOVED_IN_1_0`, raise `OWN_BASE_VERSION` and release.
+The game itself has the last word. A name can be on the trade site and in guides and still be refused in a filter: in December 2026 PoE2 refused every filter with `No base types found exactly matching "Crimson Copper"`, although Crimson Iron on the same line loaded. Crimson Copper, Crimson Silver and Crimson Leather (the campaign upgrading forgemarks) were renamed by patch 1.0.0c to Sanguar Resin, Sanguar Oil and Sanguar Thread. The new names, with Essence of the Sanguar, Bloodbound Essence and Bat Idol, have no tier until a filter that names them has loaded in the game; they show through the unknown-items rule. The old names are never written and sit in `REMOVED_IN_1_0`, so `test/game-names.test.ts` fails if they come back. When a player reports a "No base types found" error, take the name out of `dictionary.ts` and `GAME_BASE_NAMES`, add it to `REMOVED_IN_1_0`, raise `OWN_BASE_VERSION` and release.
 
 ## To verify once 1.0 is live
 

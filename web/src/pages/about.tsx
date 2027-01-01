@@ -34,7 +34,7 @@ export default function About() {
         title="About PoE2 Filters"
         lead="PoE2 Filters is a free home for Path of Exile 2 loot filters. Browse, preview, customize and keep your filters up to date, on this website and in the desktop app."
       >
-        <span className="p2-version text-xs" title="The website and the desktop app are both in beta">{SITE_VERSION}</span>
+        <span className="p2-version text-xs" title="The website's release">{SITE_VERSION}</span>
       </PageHeader>
       <Section title="Built by one player, for everyone" lead="Not a company, not a business: free, and open to anyone who wants to help.">
         <p className="mx-auto max-w-3xl text-center text-md text-secondary">

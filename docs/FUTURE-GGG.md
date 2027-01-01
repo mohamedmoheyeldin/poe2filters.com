@@ -25,7 +25,7 @@ Switch: `FEATURE_POE_SYNC` in `cloud/wrangler.jsonc` (`"off"`). Tests run with i
 - Claiming a publisher key with a GGG account: verified badge, key recovery.
 - Character import (`account:characters`, PoE2 realm) for build-based filters.
 - Official validation through the item filter endpoint's validate option.
-- Currency exchange API for prices (if allowed).
+- Currency exchange API for prices (if allowed). Until then every filter uses its own fixed tiers.
 - Stash-aware filtering.
 
 ## Seams to keep now

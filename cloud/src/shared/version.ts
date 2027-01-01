@@ -6,11 +6,11 @@ import { APP_RELEASES } from "./app-releases";
  */
 
 /** The website's release name, shown in the footer and on /about. Change it here for a new site release. */
-export const SITE_VERSION = "Beta V17";
+export const SITE_VERSION = "Version 1.0";
 
 /**
  * The desktop app's release name: the newest entry of app-releases.ts. The app shows the same name
- * (RELEASE_NAME in src-tauri/src/main.rs); scripts/check-versions.mjs checks that the two, and the
+ * (RELEASE_NAME in src-tauri/src/main.rs); scripts/check-versions.ts checks that the two, and the
  * build number in tauri.conf.json, match.
  */
 export const APP_VERSION = APP_RELEASES[0]!.name;

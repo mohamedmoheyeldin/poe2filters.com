@@ -40,7 +40,7 @@ flowchart LR
 | `ui/` | The desktop app's screens | Plain HTML, CSS and JS, no bundler |
 | `design/` | Design tokens shared by the site and the app | |
 | `quality/` | Accessibility, keyboard, end-to-end and Lighthouse checks. [quality/README.md](https://github.com/mohamedmoheyeldin/poe2filters.com/blob/dev/quality/README.md) | Playwright |
-| `scripts/` | Changelog, release, version and spelling tools | Node.js |
+| `scripts/` | Changelog, release, version and spelling tools | TypeScript, run by Node.js as it is |
 | `docs/` | Plans, decisions, setup and release docs | |
 | `src-tauri/adaptive/`, `data/adaptive/` | The Adaptive Filtering engine and its data. **Proprietary, not open to contributions.** | |
 
@@ -52,7 +52,7 @@ One Worker does everything on poe2filters.com:
 - **API**: JSON routes under `/api/` for the filter list, one filter, downloads, main filters for the desktop app, the catalog and the changes feed.
 - **Filter builder**: a filter is assembled from a look, a strictness, a class and options, on top of the site's own item tiers.
 - **Background jobs**: scheduled jobs keep tiers and data current.
-- **Security**: a strict Content Security Policy on every response, rate limits on every `/api/` call, and no third-party scripts, analytics, ads or trackers.
+- **Security**: a strict Content Security Policy on every response, rate limits on every `/api/` call, and no ads, trackers or third-party scripts beyond Cloudflare's cookieless visit counter.
 
 Path of Exile account sync (filters on a player's account for any PC and console) is built but switched off until Grinding Gear Games approves the application. Design: [CLOUD_SYNC_SPEC.md](https://github.com/mohamedmoheyeldin/poe2filters.com/blob/dev/docs/CLOUD_SYNC_SPEC.md).
 
@@ -84,7 +84,7 @@ These are checked in review and many are checked by tests:
 
 1. The desktop app never talks to GGG's API and contains no GGG credentials.
 2. No secrets in code, ever.
-3. No third-party scripts, analytics, ads or trackers on the website.
+3. No ads, trackers or third-party scripts on the website. The one exception is Cloudflare's cookieless visit counter.
 4. The "not affiliated with Grinding Gear Games" notice stays visible.
 5. All user-facing text is US English and never says "we": one developer runs the project.
 

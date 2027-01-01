@@ -23,6 +23,9 @@ const an = (w: string): string => `${/^[aeiou]/i.test(w) ? "an" : "a"} ${w}`;
 
 export const SITE_OWNER = "src_poe2filters";
 
+/** Ids of the site's own filters all start like this, and nothing else does. */
+export const OWN_FILTER_PREFIX = "flt_p2f";
+
 const list_ = (a: string[]) => `,${a.join(",")},`;
 const idPart = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 

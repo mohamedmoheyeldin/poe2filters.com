@@ -1145,16 +1145,28 @@ pub fn preview(s: &AdaptiveSettings) -> Decision {
     engine::decide(&pack(), &s.tuning, &state)
 }
 
+/// Came from LootSync: says once (a marker file in `dir` remembers it) that the feature needs one
+/// look before it continues.
+fn migration_notice(s: &AdaptiveSettings, dir: &std::path::Path) -> Option<(&'static str, &'static str)> {
+    if !s.on || s.confirmed || s.migrated_from.is_empty() {
+        return None;
+    }
+    let marker = dir.join("adaptive-migrated-told");
+    if marker.exists() {
+        return None;
+    }
+    let _ = fs::write(&marker, b"1");
+    Some((
+        "LootSync is now Adaptive Filtering",
+        "Open PoE2 Filter and confirm once to keep your filter adapting. Until then your filter stays as it is.",
+    ))
+}
+
 /// Runs for the life of the app. Sleeps without reading anything while the feature is off.
 pub fn run() {
     let s = Settings::load();
-    if s.adaptive.on && !s.adaptive.confirmed && !s.adaptive.migrated_from.is_empty() {
-        // Came from LootSync: say once that it needs one look before it continues.
-        let marker = data_dir().join("adaptive-migrated-told");
-        if !marker.exists() {
-            let _ = fs::write(&marker, b"1");
-            let _ = crate::notify("LootSync is now Adaptive Filtering (Beta)", "Open PoE2 Filter and confirm once to keep your filter adapting. Until then your filter stays as it is.");
-        }
+    if let Some((title, text)) = migration_notice(&s.adaptive, &data_dir()) {
+        let _ = crate::notify(title, text);
     }
     sync(&s.adaptive);
     loop {
@@ -1390,6 +1402,21 @@ mod tests {
         // No such value (the default) or no answer at all: nothing is known against notifications.
         assert!(!toast_switched_off("ERROR: The system was unable to find the specified registry key or value."));
         assert!(!toast_switched_off(""));
+    }
+
+    #[test]
+    fn players_from_lootsync_are_told_once_until_they_confirm() {
+        let dir = std::env::temp_dir().join(format!("p2f-migrated-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let s = AdaptiveSettings { on: true, confirmed: false, migrated_from: "lootsync".into(), ..Default::default() };
+        // Nothing to say when it's off, already confirmed, or not carried over from LootSync.
+        assert!(migration_notice(&AdaptiveSettings { on: false, ..s.clone() }, &dir).is_none());
+        assert!(migration_notice(&AdaptiveSettings { confirmed: true, ..s.clone() }, &dir).is_none());
+        assert!(migration_notice(&AdaptiveSettings { migrated_from: String::new(), ..s.clone() }, &dir).is_none());
+        let (title, _) = migration_notice(&s, &dir).expect("told the first time");
+        assert_eq!(title, "LootSync is now Adaptive Filtering");
+        assert!(migration_notice(&s, &dir).is_none(), "only once");
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

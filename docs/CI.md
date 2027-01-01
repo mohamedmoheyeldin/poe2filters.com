@@ -49,7 +49,7 @@ app shows `App tests on` once as skipped, and every pull request shows `Deploy t
 skipped. Those two rows can't be hidden; everything else in the list did real work.
 
 **After-deploy check and automatic rollback.** Before the deploy, the job notes the Worker
-version that is live (`wrangler deployments status`). After it, `scripts/deploy-check.mjs check`
+version that is live (`wrangler deployments status`). After it, `scripts/deploy-check.ts check`
 opens the pages and API answers players need most: the pre-built pages (served without the
 Worker, so they show the new files arrived), `/app/data/site.json`, and the Worker's `/api/health`,
 `/api/catalog`, `/api/filters`, `/api/main-looks` and `/robots.txt`. It waits up to about two
@@ -63,7 +63,7 @@ Cloudflare location. Results go in the run's summary as a table.
 - D1 migrations are not rolled back. Every migration must keep working with the version before
   it (add columns and tables; never rename or drop in the same release that stops using them).
 
-Run it by hand against any copy of the site: `node scripts/deploy-check.mjs check --base http://localhost:8787`.
+Run it by hand against any copy of the site: `node scripts/deploy-check.ts check --base http://localhost:8787`.
 
 **Required checks on `main`:** `App tests` and `Cloud tests` (ruleset *Main Branch*). `Site
 quality` is built to be required too. All three always report, also when their tests had nothing
@@ -86,7 +86,7 @@ runs everything.
 |---|---|---|---|
 | Secret scan | `secret-scan.yml` | gitleaks over the full history and the current files. The same two steps run inside CI's `Quick checks` for every pull request and push | Mondays, or by hand |
 | Dependency audit | `dependency-audit.yml` | `npm audit` for the four package folders, `cargo audit` for the app | pull requests into dev that change a package or lock file, pushes to main, Mondays |
-| CodeQL | `codeql.yml` | GitHub's code scanning for JavaScript/TypeScript, Rust, Python and the workflows. Not on pull requests: the SonarQube Cloud scan covers security there | after each merge into dev, pushes to main, Tuesdays |
+| CodeQL | `codeql.yml` | GitHub's code scanning for TypeScript/JavaScript, Rust and the workflows. Not on pull requests: the SonarQube Cloud scan covers security there | after each merge into dev, pushes to main, Tuesdays |
 | Dependabot auto-merge | `dependabot-automerge.yml` | Merges Dependabot's minor/patch groups into dev once every check passed | after CI (and the Dependency audit, when it ran) finishes |
 | Release on main | `release-on-main.yml` | Tags `v<build>` when a merge into main carries a new app build, runs the updater self-test and **Release**, deploys the website again so it offers the new app, then merges main back into dev ([RELEASE.md](RELEASE.md)) | every push to main |
 | Release | `release.yml` | Builds, signs and publishes the desktop app | called by *Release on main*; a `v*` tag pushed by hand; or by hand as a test |
@@ -133,6 +133,6 @@ runs everything.
 - A workflow of its own is for things that don't belong on every pull request: a schedule, a
   release, or a `paths:` filter so the row only appears when it has something to say. Give its
   `pull_request` trigger `branches: [dev]`, or it runs a second time on the release pull request.
-- Add it to the Quality report (`scripts/quality-report.mjs`) if its result belongs there, and to
+- Add it to the Quality report (`scripts/quality-report.ts`) if its result belongs there, and to
   the tables above.
 - A new secret gets a row in [SECRETS.md](SECRETS.md).

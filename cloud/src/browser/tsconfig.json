@@ -1,0 +1,5 @@
+{
+  // Small scripts for the pages outside React, bundled into public/ by scripts/build-editor.ts.
+  "extends": "../editor/tsconfig.json",
+  "include": ["."]
+}

@@ -33,7 +33,7 @@ and emails you when a limit gets close:
 You get an email:
 
 - **On pace**: after a quarter of the day (a fifth of the month), if usage so far would pass the limit by the reset.
-  Queue operations and D1 rows written come in bursts (a release or the daily price update rebuilds
+  Queue operations and D1 rows written come in bursts (a release rebuilds
   the filters at once), so for those two it waits for half the day: one morning burst times four
   is not a real forecast.
 - **At 80%.**
@@ -95,7 +95,7 @@ the alerts can never go quiet without you hearing about it. "On pace" and a Work
 2% show as yellow warnings without failing. It also runs once whenever the report's code changes on
 `dev` or `main`, and any time from Actions > Cloudflare usage > **Run workflow**.
 
-Run it on your PC: `$env:CF_ANALYTICS_TOKEN = Get-Clipboard; $env:CF_ACCOUNT_ID = "<id>"; node scripts/usage-report.mjs` inside `cloud/`.
+Run it on your PC: `$env:CF_ANALYTICS_TOKEN = Get-Clipboard; $env:CF_ACCOUNT_ID = "<id>"; node scripts/usage-report.ts` inside `cloud/`.
 
 ## If you get an alert
 
