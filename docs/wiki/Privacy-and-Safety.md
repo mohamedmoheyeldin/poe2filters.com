@@ -33,7 +33,7 @@ That is also why you press Reload yourself: an app that pressed it for you would
 ## The website
 
 - No account is needed to browse, preview, edit, download or share a filter.
-- No ads, no third-party trackers and no tracking cookies.
+- No ads and no tracking cookies. Visits are counted with Cloudflare Web Analytics, which sets no cookies and doesn't follow you to other sites.
 - The full policy is at [poe2filters.com/privacy](https://poe2filters.com/privacy).
 
 ## Open source

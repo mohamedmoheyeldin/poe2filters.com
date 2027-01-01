@@ -162,7 +162,7 @@ export function MainOptions({ m, choice, onChange, onClose }: { m: Main; choice:
       </p>
       {sync && (
         <p className="mx-auto max-w-3xl text-center text-sm text-secondary">
-          <b><a className="underline hover:text-primary" href="/adaptive">Adaptive Filtering</a></b> (Beta), in the free desktop app for PC, keeps this filter fitted to your character.{" "}
+          <b><a className="underline hover:text-primary" href="/adaptive">Adaptive Filtering</a></b>, in the free desktop app for PC, keeps this filter fitted to your character.{" "}
           {auto ? "Strictness: follows how far you are, looser while you level and tighter in the endgame. " : `Strictness stays ${levelName(level)}. `}
           {clsAuto ? "Class: read from the game the first time your character levels up; until then nothing is dimmed for your class. " : choice.cls ? `Class: stays ${choice.cls}. ` : "Class: stays Any class. "}
           Each time something changes, the app tells you and you press Reload in the game's options once.{" "}

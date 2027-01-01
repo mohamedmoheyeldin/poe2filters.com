@@ -1,7 +1,9 @@
 /**
  * Renders the desktop app's screenshots for /desktop (cloud/public/img/app/*.webp) from the real
  * ui/ files, with the Tauri backend mocked by sample data. Run: node design/app-screenshots.ts
- * (needs Playwright; its Chromium also turns the PNGs into 1600px-wide webp).
+ * The release name in the pictures is the app's own (RELEASE_NAME in src-tauri/src/main.rs), so run it
+ * after scripts/release.ts when a release changes what the pictures show.
+ * (needs Playwright; its Chromium also turns the PNGs into webp, 1600 and 800 pixels wide).
  */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -13,9 +15,10 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 // A fresh private folder each run, not a fixed name under /tmp that another program could plant files in.
 const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'app-shots-'));
 const DEST = path.join(import.meta.dirname, '..', 'cloud', 'public', 'img', 'app');
+const RELEASE = /const RELEASE_NAME: &str = "([^"]+)"/.exec(fs.readFileSync(path.join(import.meta.dirname, '..', 'src-tauri', 'src', 'main.rs'), 'utf8'))?.[1];
 const now = Math.floor(Date.now()/1000);
 const view = {
-  version: "0.8.0", release: "Beta V6",
+  version: "0.8.0", release: RELEASE,
   folders: [{ path: "C:\\Users\\Exile\\Documents\\My Games\\Path of Exile 2", exists: true }],
   settings: { folder: null, schedule: "daily", notify: true, keep_edits: true, keep_running: true,
     site: [{ id: "flt_1", name: "Emberforge Torch", by: "poe2filters.com" }, { id: "code:1", name: "My Witch Leveling", by: "You", code: "x" }] },
@@ -80,19 +83,21 @@ void (async () => {
   const shrink = await b.newPage();
   for (const n of ['top', 'updates', 'match', 'site']) {
     const png = `data:image/png;base64,${fs.readFileSync(path.join(OUT, `app-${n}.png`), 'base64')}`;
-    const webp: string = await shrink.evaluate(async (src: string) => {
+    const pictures: string[] = await shrink.evaluate(async (src: string) => {
       const img = new Image();
       img.src = src;
       await img.decode();
-      const c = document.createElement('canvas');
-      c.width = 1600;
-      c.height = Math.round((img.height * 1600) / img.width);
-      const g = c.getContext('2d')!;
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(img, 0, 0, c.width, c.height);
-      return c.toDataURL('image/webp', 0.86);
+      return [1600, 800].map((width) => {
+        const c = document.createElement('canvas');
+        c.width = width;
+        c.height = Math.round((img.height * width) / img.width);
+        const g = c.getContext('2d')!;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(img, 0, 0, c.width, c.height);
+        return c.toDataURL('image/webp', 0.86);
+      });
     }, png);
-    fs.writeFileSync(path.join(DEST, `app-${n}.webp`), Buffer.from(webp.split(',')[1], 'base64'));
+    for (const [i, file] of [`app-${n}.webp`, `app-${n}-800.webp`].entries()) fs.writeFileSync(path.join(DEST, file), Buffer.from(pictures[i].split(',')[1], 'base64'));
   }
   await b.close();
 })();

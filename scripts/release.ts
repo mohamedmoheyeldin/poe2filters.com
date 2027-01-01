@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Cut a release from the changelog's "## Unreleased" section.
-//   node scripts/release.ts "Beta V6" 0.8.0 [--date 2026-12-10] [--site-only] [--dry-run]
+//   node scripts/release.ts "Version 1.1" 1.1.0 [--date 2026-12-10] [--site-only] [--dry-run]
 // It
 //   1. moves everything under "## Unreleased" into "## <name> - <date>" (with the app build),
 //   2. sets the same name and build everywhere they are written (the app, its config, the website),
@@ -30,7 +30,7 @@ const die = (m: string): never => { console.error(`✗ ${m}`); process.exit(1); 
 const git = (...a: string[]) => execFileSync("git", a, { cwd: path("."), encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).trim();
 
 if (!name || (!siteOnly && !/^\d+\.\d+\.\d+$/.test(build ?? ""))) die('Usage: node scripts/release.ts "<release name>" <build x.y.z> [--date YYYY-MM-DD] [--site-only] [--dry-run]');
-if (/\d\.\d+\.\d/.test(name)) die("The release name is what players see (like \"Beta V6\"), not a build number.");
+if (/\d\.\d+\.\d/.test(name)) die("The release name is what players see (like \"Version 1.1\"), not a build number.");
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) die("--date must be YYYY-MM-DD");
 
 // ---- 1. the changelog ----
@@ -59,6 +59,7 @@ const edit = (file: string, re: RegExp, to: string, what: string) => {
   edits.push([file, s.replace(re, to), what]);
 };
 edit("cloud/src/shared/version.ts", /export const SITE_VERSION = "[^"]+";/, `export const SITE_VERSION = "${name}";`, "SITE_VERSION");
+edit("cloud/public/editor.html", /<span class="p2-version">[^<]+<\/span>/, `<span class="p2-version">${name}</span>`, "the release name in the editor's footer");
 if (!siteOnly) {
   edit("src-tauri/src/main.rs", /const RELEASE_NAME: &str = "[^"]+";/, `const RELEASE_NAME: &str = "${name}";`, "RELEASE_NAME");
   edit("src-tauri/tauri.conf.json", /"version": "\d+\.\d+\.\d+"/, `"version": "${build}"`, "the version");

@@ -1,5 +1,5 @@
-// The footer line on pages outside the React app (the editor): the release name (Beta V1, in the
-// HTML) and when the website and the desktop app last changed. Same as UpdatesLine in web/src/components/site-shell.tsx.
+// The footer line on pages outside the React app (the editor): the release name (in the
+// HTML, written by scripts/release.ts) and when the website and the desktop app last changed. Same as UpdatesLine in web/src/components/site-shell.tsx.
 interface Updates { site?: { updatedAt: string }; app?: { version: string; url: string; publishedAt?: string } }
 
 (() => {
@@ -14,7 +14,7 @@ interface Updates { site?: { updatedAt: string }; app?: { version: string; url: 
     const parts: HTMLAnchorElement[] = [];
     if (u.site) parts.push(link("https://github.com/mohamedmoheyeldin/poe2filters.com/commits/", `Website updated ${day(u.site.updatedAt)}`));
     if (u.app) { const a = link(u.app.url, u.app.publishedAt ? `Desktop app updated ${day(u.app.publishedAt)}` : "Desktop app"); a.title = `Build ${u.app.version}`; parts.push(a); }
-    // The "Beta V1" badge is already in the HTML; the dates follow it.
+    // The release name is already in the HTML; the dates follow it.
     parts.forEach((p) => { box.append(" · "); box.append(p); });
   }).catch(() => {});
 })();

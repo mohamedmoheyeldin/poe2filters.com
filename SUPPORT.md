@@ -15,7 +15,7 @@ PoE2 Filters is built and run by one developer. Here is the fastest way to get a
 ## Before you ask
 
 - Search [existing issues](https://github.com/mohamedmoheyeldin/poe2filters.com/issues?q=is%3Aissue) and [discussions](https://github.com/mohamedmoheyeldin/poe2filters.com/discussions) first. Your answer may already be there.
-- Say which filter (look and strictness), whether Adaptive Filtering is on, and the app release name (for example "Beta V9, Windows 11").
+- Say which filter (look and strictness), whether Adaptive Filtering is on, and the app release name (for example "Version 1.0, Windows 11").
 - Don't post account details, tokens, tester codes or character names.
 
 ## What to expect

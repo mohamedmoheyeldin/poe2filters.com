@@ -44,7 +44,7 @@ No account, no ads, no paid features.
 | **[Install a Filter by Hand](Install-a-Filter-by-Hand)** | Where the game's filter folder is on every system, Steam Deck included. |
 | **[Choosing a Filter](Choosing-a-Filter)** | Looks, the seven strictness levels from I Bonfire to VII Spark, class filters and label text size. |
 | **[The Filter Editor](The-Filter-Editor)** | Change colors, sounds, beams and tiers with a live preview, then share it with a link. |
-| **[Adaptive Filtering](Adaptive-Filtering)** | One filter that follows your level and class, with a filter per character if you want. Beta, PC only. |
+| **[Adaptive Filtering](Adaptive-Filtering)** | One filter that follows your level and class by itself. PC only. |
 | **[Sounds](Sounds)** | Game sounds, extra sound packs and the `poe2filters-sounds` folder. |
 | **[Console Players](Console-Players)** | Getting a filter onto your pathofexile.com account for PlayStation and Xbox. |
 | **[Privacy and Safety](Privacy-and-Safety)** | What the app reads, what it writes, and how it stays inside Grinding Gear Games' rules. |

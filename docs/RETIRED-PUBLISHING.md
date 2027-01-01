@@ -56,4 +56,6 @@ The last commit that still has all of it is `c08742b` on `dev`. Read any file as
 2. Write a new migration that sets `status = 'live'` again for the rows whose `attention` starts
    with `retired 2026-12-10`, if the old filters should return.
 3. Put the text back in the six language files under `web/src/i18n/`.
-4. Turn Turnstile on before opening publishing to everyone (see `docs/RELEASE.md`).
+4. Turn Turnstile on before opening publishing to everyone: make a widget for poe2filters.com in the Cloudflare
+   dashboard, put its site key in `TURNSTILE_SITE_KEY` in `cloud/wrangler.jsonc`, and run
+   `npx wrangler secret put TURNSTILE_SECRET` in `cloud/`.

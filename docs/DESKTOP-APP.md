@@ -14,7 +14,7 @@ and **About & updates**. What changed in each version: [/desktop/whats-new](http
   unknown parts ignored, anything else refused) and asks in the window before installing. The
   site's side is `cloud/src/shared/app-link.ts` (button hidden on phones, tablets, consoles and
   Chromebooks). Keep the two in step.
-- **Adaptive Filtering (Beta)**: pick a filter once and the app keeps it fitted to your level and your class as you play (Level Awareness, Class Awareness, Adaptive Intensity, Always Show Valuables, Why Hidden, Reload Alert). It only reads the game's log and writes its own filter file; you press Reload in the game. [How it works](https://poe2filters.com/adaptive).
+- **Adaptive Filtering**: pick a filter once and the app keeps it fitted to your level and your class as you play (Level Awareness, Class Awareness, Adaptive Intensity, Always Show Valuables, Why Hidden, Reload Alert). It only reads the game's log and writes its own filter file; you press Reload in the game. [How it works](https://poe2filters.com/adaptive).
 
 Settings:
 

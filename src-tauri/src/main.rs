@@ -672,7 +672,7 @@ fn spawn_self(args: &[&str]) -> bool {
     exe.is_some_and(|exe| std::process::Command::new(exe).args(args).spawn().is_ok())
 }
 
-/// The release name players see in the app ("Beta V1"). Never show the build number (Cargo.toml /
+/// The release name players see in the app ("Version 1.0"). Never show the build number (Cargo.toml /
 /// tauri.conf.json), which only the updater compares. Change this with each named release and add
 /// it at the top of cloud/src/shared/app-releases.ts (scripts/check-versions.ts checks they match).
 pub(crate) const RELEASE_NAME: &str = "Beta V17";

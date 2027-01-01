@@ -135,7 +135,7 @@ jobs:
             echo "::warning::Signing with the Developer ID but NOT notarizing: set APPLE_ID, APPLE_PASSWORD and APPLE_TEAM_ID."
           fi
 
-      # Players only see release names ("Beta V10"), so the GitHub release is named that way too.
+      # Players only see release names ("Version 1.0"), so the GitHub release is named that way too.
       - name: Release name
         shell: bash
         run: |

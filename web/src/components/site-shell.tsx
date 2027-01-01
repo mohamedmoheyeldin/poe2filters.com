@@ -150,7 +150,7 @@ export function SiteShell({ children, active }: { children: ReactNode; active?: 
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(lang === "en" ? undefined : locale, { month: "short", day: "numeric", year: "numeric" });
 
-/** "Beta V1 · Website updated Dec 7, 2026 · Desktop app updated Nov 30, 2026": small, in the footer of every page. */
+/** "Version 1.0 · Website updated Dec 7, 2026 · Desktop app updated Nov 30, 2026": small, in the footer of every page. */
 function UpdatesLine() {
   const [u, setU] = useState<Updates | null>(null);
   useEffect(() => {

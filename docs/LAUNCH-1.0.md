@@ -1,5 +1,8 @@
 # PoE2 1.0 launch (11 December 2026)
 
+> **This page is about the game.** It records how the site got ready for *Path of Exile 2* 1.0, which launched on
+> December 11, 2026; the result is at the end. Version 1.0 of *PoE2 Filters* itself is in [RELEASE.md](RELEASE.md).
+
 What 1.0 brings that matters to poe2filters.com, what is already prepared, and the few checks left
 for launch day. Research: 7 December 2026, from GGG's Steam post and press coverage (sources below).
 

@@ -41,7 +41,7 @@ cd src-tauri && cargo test
 ```sh
 cd cloud
 npm ci
-npm test           # 110+ tests in the Workers runtime, with a mock GGG and GitHub
+npm test           # in the Workers runtime, with a mock GGG and GitHub
 npm run typecheck
 npm run dev        # local site at http://localhost:8787
 ```
@@ -71,7 +71,8 @@ These come from Grinding Gear Games' developer rules and the project spec (`docs
 3. **Filters are never made public**, never deleted, and updated by ID, never duplicated.
 4. **Every GGG call goes through the one throttle** (`cloud/src/ggg/ratelimit.ts`) and follows the
    rate-limit headers. No polling GGG.
-5. **No third-party scripts, analytics, ads or trackers** on the website.
+5. **No ads, trackers or third-party scripts** on the website. The one exception is Cloudflare Web Analytics,
+   a cookieless visit counter described in the privacy policy.
 6. Keep the notice *"This site is fan-made and not affiliated with Grinding Gear Games in any way."* visible.
 
 ## Pull requests

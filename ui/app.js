@@ -357,7 +357,7 @@ async function removeEverything() {
 // it so nothing restarts under your hands. Where the app can't replace itself (a .deb or .rpm
 // install), the bar points to the download page instead.
 let appUpdate = null;
-// Players only ever see the release name (view.release, "Beta V1"), never the build number the
+// Players only ever see the release name (view.release, "Version 1.0"), never the build number the
 // updater compares. The name is set in src-tauri/src/main.rs (RELEASE_NAME).
 const LAST_APP_CHECK = "poe2f.app.lastCheck";
 

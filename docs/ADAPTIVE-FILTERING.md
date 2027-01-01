@@ -1,4 +1,4 @@
-# Adaptive Filtering (Beta)
+# Adaptive Filtering
 
 One filter that adapts as you play. It replaces "Match my character" and LootSync. For PC players,
 in the desktop app. Off unless the player turns it on.
