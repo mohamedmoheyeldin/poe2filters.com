@@ -21,6 +21,7 @@ PoE2 Filters is out of beta. This is Version 1.0, the first full official releas
 
 - [App] [Website] Adaptive Filtering is no longer a Beta feature: it's a full part of the app. It works as before, and your settings stay.
 - [App] [Website] Releases are now called Version 1.0, 1.1 and so on. If you have a Beta installed, the app updates itself to Version 1.0, and your settings and filters stay as they are.
+- [App] [Website] Popular filters are ready ahead of time, so Adaptive Filtering gets them faster and more reliably.
 
 ### Fixed
 

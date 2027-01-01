@@ -2,7 +2,9 @@ import { handleApi } from "./routes/api";
 import { handleOAuth } from "./routes/oauth";
 import { runQueueBatch } from "./sync/job";
 import { queueMirror } from "./publicdata";
-import { runScheduled } from "./sync/scheduler";
+import { queuePrebuilds } from "./ops/built";
+import { USAGE_CRON } from "./ops/usage";
+import { DAILY_CRON, runScheduled } from "./sync/scheduler";
 import { realDeps, type Deps, type Env, type QueueMessage } from "./types";
 import { betaCookie, betaOn, checkPass, gatePage, passForCode, passFromRequest } from "./util/beta";
 import { apiError, clientIp, json, withSecurityHeaders } from "./util/http";
@@ -239,6 +241,8 @@ export default {
     await runScheduled(controller.cron, w.env, w.deps);
     // Public data as files, so most visits never run the Worker (publicdata.ts).
     await queueMirror(w.env, controller.cron).catch((e) => log("mirror_failed", { error: String(e) }));
+    // After a deploy, the filters players used are built again before they ask (ops/built.ts).
+    if (controller.cron !== USAGE_CRON && controller.cron !== DAILY_CRON) await queuePrebuilds(w.env).catch((e) => log("prebuild_failed", { error: String(e) }));
   },
   async queue(batch, env, _ctx) {
     const w = wire(env);

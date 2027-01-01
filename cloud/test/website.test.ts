@@ -23,7 +23,7 @@ describe("website", () => {
     const w = await world();
     const html = await (await request(w, "/")).text();
     const noscript = /<noscript>([\s\S]*?)<\/noscript>/.exec(html)![1];
-    expect(noscript).toContain("<h1>Free Path of Exile 2 Loot Filters, Always Up to Date</h1>");
+    expect(noscript).toContain("<h1>Free Loot Filters for Path of Exile 2 (1.0)</h1>");
     expect(noscript).toContain('href="/filters"');
     expect(noscript).not.toContain('action="/beta"');
   });

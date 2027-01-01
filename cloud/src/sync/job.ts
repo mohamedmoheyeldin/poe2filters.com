@@ -12,8 +12,9 @@ import { GggError } from "../ggg/client";
 import { createFilter, listFilters, updateFilter, type FilterResult } from "../ggg/filters";
 import { getAccessToken, markNeedsReconnect, NeedsReconnect } from "../ggg/oauth";
 import { BackoffError, backoffRemaining } from "../ggg/ratelimit";
-import { isFileDates, isMirror, isPriceTiers, isRebase, isReleasePart, nowSec, type Deps, type Env, type QueueMessage, type SyncMessage } from "../types";
+import { isFileDates, isMirror, isPrebuild, isPriceTiers, isRebase, isReleasePart, nowSec, type Deps, type Env, type QueueMessage, type SyncMessage } from "../types";
 import { mirrorPublicData } from "../publicdata";
+import { mainFilter } from "../routes/api";
 import { log } from "../util/log";
 import { plan, type SelectionRow } from "./reconcile";
 import { entriesFor, isCustom } from "./custom";
@@ -231,6 +232,12 @@ export async function runQueueBatch(
     if (isMirror(body)) {
       // Best effort: the next scheduled run queues it again, so a failure isn't retried.
       if (handle) await mirrorPublicData(env, deps, handle, body.part).catch((e) => log("mirror_failed", { part: body.part, error: String(e) }));
+      msg.ack();
+      continue;
+    }
+    if (isPrebuild(body)) {
+      // Best effort: if it fails, the first player who asks builds it.
+      await mainFilter(new URL(body.path, env.PUBLIC_ORIGIN), env, deps, true).catch((e) => log("prebuild_failed", { path: body.path, error: String(e) }));
       msg.ack();
       continue;
     }

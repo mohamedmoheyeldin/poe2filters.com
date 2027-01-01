@@ -1,5 +1,6 @@
 import { submitReport } from "../reports";
 import { ICON_HOST, itemIcons } from "../art/icons";
+import { builtFor, keepBuilt, readBuilt } from "../ops/built";
 import { latestPrices, priceStatus } from "../prices/store";
 import { staleAfter } from "../filter/prices";
 import { handleAdmin } from "../admin/routes";
@@ -381,9 +382,9 @@ function mainLooks(): { looks: { id: string; name: string; description: string; 
  *   f=<share code>                                   the player's own filter from the editor
  * and level=<0-6> is the strictness; pack=<id> and lib=<id|none> choose the sounds. Listed and share-code filters keep their own rules and only
  * change strictness; a class is applied to main filters only. Unknown choices are refused, not
- * guessed; an uploaded file with no recipe answers 409 "fixed" (it has one strictness only).
+ * guessed (`ahead`: built before anyone asked, ops/built.ts); an uploaded file with no recipe answers 409 "fixed" (it has one strictness only).
  */
-async function mainFilter(url: URL, env: Env, deps: Deps): Promise<Response> {
+export async function mainFilter(url: URL, env: Env, deps: Deps, ahead = false): Promise<Response> {
   const q = url.searchParams;
   const level = Number(q.get("level"));
   if (!Number.isInteger(level) || level < 0 || level > 6) return apiError(400, "bad_level", "Strictness must be 0 to 6");
@@ -427,7 +428,7 @@ async function mainFilter(url: URL, env: Env, deps: Deps): Promise<Response> {
     if (found === "fixed") return apiError(409, "fixed", "This filter was uploaded as a file, so it has one strictness only");
     const problem = recipeProblem(found.recipe);
     if (problem) return apiError(400, "bad_recipe", problem);
-    return recipeResponse(url, env, deps, at(found.recipe), found.name);
+    return recipeResponse(url, env, deps, at(found.recipe), found.name, ahead);
   }
   const code = q.get("f");
   if (code) {
@@ -449,7 +450,7 @@ async function mainFilter(url: URL, env: Env, deps: Deps): Promise<Response> {
   const cls = q.get("cls") ?? "";
   if (!TEMPLATES.some((t) => t.id === look)) return apiError(400, "bad_look", "Unknown look");
   const choice = { look, level, cls, size, pack, library: lib === "none" ? "" : lib };
-  return recipeResponse(url, env, deps, mainRecipe(choice), mainName({ ...choice, look: templateById(look)!.id }));
+  return recipeResponse(url, env, deps, mainRecipe(choice), mainName({ ...choice, look: templateById(look)!.id }), ahead);
 }
 
 /** How long Cloudflare keeps a finished filter. A deploy starts a new set, so it is never out of date. */
@@ -460,9 +461,10 @@ const BUILT_TTL_S = 7 * 24 * 3600;
  *
  * Building takes 10 to 60 ms of CPU and the free plan allows 10 ms a run: Cloudflare lets that pass
  * until one address asks again and again, then stops every build there (2026-12-29: 94 in 46 minutes).
- * So the finished file is kept in Cloudflare's cache and only the first request at a location builds it.
+ * So the finished file is kept in Cloudflare's cache at each location, and main filters with the default
+ * sounds and text size also in storage (ops/built.ts): those are built once per deploy, for everyone.
  */
-async function recipeResponse(url: URL, env: Env, deps: Deps, recipe: Recipe, name: string): Promise<Response> {
+async function recipeResponse(url: URL, env: Env, deps: Deps, recipe: Recipe, name: string, ahead = false): Promise<Response> {
   const rev = `own-${OWN_BASE_VERSION}:${await recipeHash(recipe)}`;
   const headers = {
     "content-type": "text/plain; charset=utf-8",
@@ -474,18 +476,24 @@ async function recipeResponse(url: URL, env: Env, deps: Deps, recipe: Recipe, na
   const deploy = env.CF_VERSION_METADATA?.id;
   // The deploy is part of the key: a change to a look or the build code never serves an older file.
   const key = cache && deploy ? `${url.origin}/built-filter/${deploy}/${encodeURIComponent(rev)}?name=${encodeURIComponent(name)}` : null;
-  if (cache && key) {
+  // Built ahead: storage only. A copy in this cache would answer players before storage sees that the filter is used.
+  if (cache && key && !ahead) {
     const hit = await cache.match(key).catch(() => undefined);
     if (hit) return new Response(hit.body, { headers });
   }
-  const text = applyRecipe("", recipe, name).text;
-  if (cache && key) {
-    const kept = new Response(text, { headers: { "content-type": headers["content-type"], "cache-control": `public, max-age=${BUILT_TTL_S}` } });
-    const put = cache.put(key, kept).catch((e) => log("built_cache_failed", { error: String(e) }));
-    if (deps.waitUntil) deps.waitUntil(put);
-    else await put;
-  }
+  const stored = deploy && cache ? builtFor(url, deploy, rev, name) : null;
+  const ready = stored ? await readBuilt(env, deps, stored, ahead) : null;
+  const text = ready ?? applyRecipe("", recipe, name).text;
+  if (stored && ready === null) await keepBuilt(env, deps, stored, text, ahead);
+  if (cache && key && !ahead) await keepInCache(cache, key, text, deps);
   return new Response(text, { headers });
+}
+
+async function keepInCache(cache: Cache, key: string, text: string, deps: Deps): Promise<void> {
+  const kept = new Response(text, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": `public, max-age=${BUILT_TTL_S}` } });
+  const put = cache.put(key, kept).catch((e) => log("built_cache_failed", { error: String(e) }));
+  if (deps.waitUntil) deps.waitUntil(put);
+  else await put;
 }
 
 /** Cloudflare's cache for this location. Not on a local dev server, where the build code changes under a running Worker. */
