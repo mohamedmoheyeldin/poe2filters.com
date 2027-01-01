@@ -3,7 +3,7 @@ import { checkNewItems, itemChanges, itemNames, NAMES_KEY } from "../src/ops/new
 import { world } from "./helpers";
 
 const list = (...names: string[]) => ({ result: [{ id: "Currency", entries: names.map((text, i) => ({ id: `i${i}`, text })) }] });
-const START = ["Divine Orb", "Chaos Orb", "Crimson Iron", "Scarlet Hide", "Waystone (Tier 1)", "Bat Idol"];
+const START = ["Divine Orb", "Chaos Orb", "Crimson Iron", "Scarlet Hide", "Waystone (Tier 1)", "Bear Idol"];
 
 async function mailbox(fail = false) {
   const sent: { subject: string; text: string }[] = [];
@@ -21,7 +21,7 @@ describe("new items after a game patch", () => {
   });
 
   it("knows what the rules already cover", () => {
-    expect(itemChanges([], ["Sanguar Resin", "Essence of the Sanguar", "Legacy of Redbeak", "Waystone", "Brand New Orb"])).toEqual({ untiered: ["Brand New Orb"], gone: [] });
+    expect(itemChanges([], ["Crimson Iron", "Essence of the Abyss", "Legacy of Redbeak", "Waystone", "Brand New Orb"])).toEqual({ untiered: ["Brand New Orb"], gone: [] });
   });
 
   it("stores the first list quietly, then emails each change once", async () => {

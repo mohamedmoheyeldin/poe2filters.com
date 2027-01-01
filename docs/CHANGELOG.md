@@ -17,10 +17,6 @@ How this file is written (scripts/changelog.mjs reads it; `node scripts/changelo
 
 PoE2 Filters is out of beta. This is Version 1.0, the first full official release of the website and the desktop app.
 
-### Added
-
-- [Filters] The newest items have their own place in every filter: Sanguar Resin, Sanguar Oil, Sanguar Thread, Essence of the Sanguar, Bloodbound Essence and Bat Idol. Before, they showed with the loud alert for unknown items.
-
 ### Changed
 
 - [App] [Website] Adaptive Filtering is no longer a Beta feature: it's a full part of the app. It works as before, and your settings stay.

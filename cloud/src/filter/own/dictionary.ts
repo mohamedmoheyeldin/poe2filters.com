@@ -54,7 +54,7 @@ export const VAAL: Family = {
 export const ESSENCE: Family = {
   type: "currency->essence", title: "Essences", group: "currency", hideFrom: "D",
   tiers: {
-    A: [...each("Perfect Essence of ", ESSENCES), "Essence of Hysteria", "Essence of Delirium", "Essence of Horror", "Essence of Insanity", "Essence of the Abyss", "Essence of the Breach", "Essence of the Sanguar", "Bloodbound Essence"],
+    A: [...each("Perfect Essence of ", ESSENCES), "Essence of Hysteria", "Essence of Delirium", "Essence of Horror", "Essence of Insanity", "Essence of the Abyss", "Essence of the Breach"],
     C: each("Greater Essence of ", ESSENCES),
     D: each("Essence of ", ESSENCES),
     E: each("Lesser Essence of ", ESSENCES),
@@ -113,9 +113,10 @@ export const LEAGUE_1_0: Family = {
   tiers: {
     A: ["Sovereign Iron", "Eternal Gold", "Undying Hide", "Raw Bloodstone", "Mark of Silas", "Bloodvial of Komaki", "Bloodvial of Eldra", "Bloodvial of Rithva", "Bloodvial of Sevira"],
     B: ["Sanguine Iron", "Auric Gold", "Incurable Hide"],
-    // Patch 1.0.0c renamed Crimson Copper, Crimson Silver and Crimson Leather to Sanguar Resin, Oil and
-    // Thread. The game refuses a filter that still names "Crimson Copper" (seen in game, 2026-12-17).
-    C: ["Crimson Iron", "Vermilion Gold", "Scarlet Hide", "Sanguar Resin", "Sanguar Oil", "Sanguar Thread"],
+    // Crimson Copper, Crimson Silver and Crimson Leather are left out: the game refuses a filter that
+    // names "Crimson Copper" (seen in game, 2026-12-17), and the other two are the same campaign-only
+    // kind. They still show through the "new and unknown items" rule.
+    C: ["Crimson Iron", "Vermilion Gold", "Scarlet Hide"],
   },
 };
 
@@ -163,7 +164,7 @@ export const IDOL: Family = {
   tiers: {
     A: ["Raven-Touched Shard"],
     B: [...each("Idol of ", ["Sirrius", "Thruldana", "Grold", "Eeshta", "Egrin", "Maxarius", "Ralakesh", "the Sycophant", "the Martyr", "the Pharisee", "Greust", "Yeena", "Eramir", "Oak", "Alira", "Kraityn", "Silk"]), "Emergent Vigour", "Emergent Possibility", "Emergent Protection", "Emergent Instinct", "Carved Cunning", "Carved Majesty", "Carved Mischief", "Carved Tenacity"],
-    C: each("", ["Bear", "Primate", "Stag", "Boar", "Snake", "Wolf", "Cat", "Owl", "Ox", "Fox", "Rabbit", "Hawk", "Panther", "Stoat", "Bat"], " Idol"),
+    C: each("", ["Bear", "Primate", "Stag", "Boar", "Snake", "Wolf", "Cat", "Owl", "Ox", "Fox", "Rabbit", "Hawk", "Panther", "Stoat"], " Idol"),
   },
 };
 
