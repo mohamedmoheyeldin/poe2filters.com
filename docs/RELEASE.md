@@ -6,8 +6,9 @@ Work happens on `dev`. **Only the owner (or Claude with his go-ahead) merges `de
 
 ## Where things stand
 
-- The website has been open to everyone since December 8, 2026. Releases up to now were named **Beta V1** to **Beta V17**.
-- The next release is **Version 1.0** (app build `1.0.0`): the first full official version, and the end of the beta.
+- The website has been open to everyone since December 8, 2026. Releases were named **Beta V1** to **Beta V17**
+  until the end of 2026.
+- **Version 1.0** (app build `1.0.0`, January 1, 2027) is the first full official version, and the end of the beta.
 - Path of Exile sign-in and account sync stay off (`FEATURE_POE_SYNC`) until Grinding Gear Games approves
   the application ([FUTURE-GGG.md](FUTURE-GGG.md)).
 
@@ -22,29 +23,15 @@ Work happens on `dev`. **Only the owner (or Claude with his go-ahead) merges `de
 - **Path of Exile 2 has its own 1.0** (December 11, 2026). Always write the game's out in full, "Path of Exile 2
   1.0" or "PoE2 1.0", and ours as "Version 1.0", so nobody mixes them up.
 
-## Version 1.0: ending the beta
+## Pictures that show the release name
 
-Already done on `dev`:
+Retake these on the release branch, after `scripts/release.ts` has set the new name:
 
-- The Beta label is off Adaptive Filtering on the site (six languages), in the app and in the filter files it writes.
-- README, wiki, docs, privacy policy and the GitHub templates describe the product as it is, without "beta".
-- The release notes are in [CHANGELOG.md](CHANGELOG.md) under Unreleased.
+- the app's pictures: `node design/app-screenshots.ts`;
+- `docs/img/readme/site-home.webp`: the home page from a local copy of the site, 1440 x 900.
 
-To release it, once the owner says go:
-
-1. Branch `feature/release-version-1-0` from `dev` and run `node scripts/release.ts "Version 1.0" 1.0.0`. This
-   changes the name everywhere players see it: the app, the site's footer, /about, the editor and /changelog.
-2. Retake the pictures, which show the release name: `node design/app-screenshots.ts` for the app, and
-   `docs/img/readme/site-home.webp` from a local copy of the site (1440 x 900).
-3. Pull request into `dev`, then `dev` into `main`, as in [the short path](#app-releases-the-short-path) below.
-4. Check that the GitHub release is named "PoE2 Filters Version 1.0", that /desktop offers it, and that an
-   installed Beta V17 finds it with "Check for updates".
-
-One thing players may notice: Adaptive Filtering's file changes once (a comment line in it no longer says Beta),
-so players who use it can get one Reload Alert after updating.
-
-Not finished, and not blocking: the Windows installer is not code signed and the Mac app is not notarized, so both
-systems warn on the first install ([CODE_SIGNING.md](CODE_SIGNING.md)).
+Not finished, and not blocking a release: the Windows installer is not code signed and the Mac app is not
+notarized, so both systems warn on the first install ([CODE_SIGNING.md](CODE_SIGNING.md)).
 
 ## Closing the site in an emergency
 
