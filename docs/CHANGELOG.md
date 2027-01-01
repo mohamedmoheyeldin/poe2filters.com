@@ -15,6 +15,9 @@ How this file is written (scripts/changelog.mjs reads it; `node scripts/changelo
 
 ## Unreleased
 
+## Version 1.0 - 2027-01-01
+<!-- build: 1.0.0 -->
+
 PoE2 Filters is out of beta. This is Version 1.0, the first full official release of the website and the desktop app.
 
 ### Changed
