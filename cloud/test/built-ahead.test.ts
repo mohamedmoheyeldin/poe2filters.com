@@ -61,6 +61,40 @@ describe("main filters built ahead", () => {
     expect(w.queue.sent.filter(isPrebuild)[0]!.path).toContain("cls=Monk");
   });
 
+  it("counts a filter as used even where it was built ahead", async () => {
+    const city = new Map<string, string>();
+    vi.stubGlobal("caches", { default: {
+      match: async (k: string) => (city.has(k) ? new Response(city.get(k)) : undefined),
+      put: async (k: string, r: Response) => { city.set(k, await r.text()); },
+    } });
+    const w = await world(version("v1"));
+    const path = "/api/main-filter?look=ember&level=3";
+    await run(w, { kind: "prebuild", path });
+    expect((await files(w)).map((f) => f.customMetadata?.used)).toEqual(["0"]);
+    await request(w, path);
+    expect((await files(w)).map((f) => f.customMetadata?.used)).toEqual(["1"]);
+    expect(city.size).toBe(1);
+  });
+
+  it("removes every older file, however many this version already has", async () => {
+    const w = await world(version("m"));
+    const keys = ["a/1", ...Array.from({ length: 12 }, (_, i) => `m/${String(i).padStart(2, "0")}`), ...Array.from({ length: 12 }, (_, i) => `z/${String(i).padStart(2, "0")}`)].map((k) => `built/${k}`);
+    const left = new Set(keys);
+    // Pages of two files, as storage may return fewer than asked for.
+    const list = async (o: { cursor?: string; startAfter?: string }) => {
+      const after = [...left].sort().filter((k) => k > (o.cursor ?? o.startAfter ?? ""));
+      const objects = after.slice(0, 2).map((key) => ({ key, uploaded: new Date(0), customMetadata: {} }));
+      return { objects, truncated: after.length > 2, cursor: objects.at(-1)?.key };
+    };
+    const env = { ...w.env, FILTERS: { list, delete: async (ks: string[]) => { for (const k of ks) left.delete(k); } } as unknown as R2Bucket };
+    await queuePrebuilds(env);
+    expect([...left].some((k) => k.startsWith("built/z/"))).toBe(true); // more than one run's worth
+    await queuePrebuilds(env);
+    await queuePrebuilds(env);
+    expect([...left].filter((k) => !k.startsWith("built/m/"))).toEqual([]);
+    expect([...left]).toHaveLength(12);
+  });
+
   it("still answers when storage fails", async () => {
     newCity();
     const w = await world(version("v1"));

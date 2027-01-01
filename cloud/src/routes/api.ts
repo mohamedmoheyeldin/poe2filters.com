@@ -476,7 +476,8 @@ async function recipeResponse(url: URL, env: Env, deps: Deps, recipe: Recipe, na
   const deploy = env.CF_VERSION_METADATA?.id;
   // The deploy is part of the key: a change to a look or the build code never serves an older file.
   const key = cache && deploy ? `${url.origin}/built-filter/${deploy}/${encodeURIComponent(rev)}?name=${encodeURIComponent(name)}` : null;
-  if (cache && key) {
+  // Built ahead: storage only. A copy in this cache would answer players before storage sees that the filter is used.
+  if (cache && key && !ahead) {
     const hit = await cache.match(key).catch(() => undefined);
     if (hit) return new Response(hit.body, { headers });
   }
@@ -484,7 +485,7 @@ async function recipeResponse(url: URL, env: Env, deps: Deps, recipe: Recipe, na
   const ready = stored ? await readBuilt(env, deps, stored, ahead) : null;
   const text = ready ?? applyRecipe("", recipe, name).text;
   if (stored && ready === null) await keepBuilt(env, deps, stored, text, ahead);
-  if (cache && key) {
+  if (cache && key && !ahead) {
     const kept = new Response(text, { headers: { "content-type": headers["content-type"], "cache-control": `public, max-age=${BUILT_TTL_S}` } });
     const put = cache.put(key, kept).catch((e) => log("built_cache_failed", { error: String(e) }));
     if (deps.waitUntil) deps.waitUntil(put);

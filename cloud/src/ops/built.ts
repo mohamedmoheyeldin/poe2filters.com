@@ -56,16 +56,21 @@ export async function keepBuilt(env: Env, deps: Deps, b: Built, text: string, ah
   await later(deps, save(env, b, text, !ahead));
 }
 
-async function storedUnder(env: Env, prefix: string): Promise<R2Object[]> {
-  const out: R2Object[] = [];
-  let cursor: string | undefined;
+/**
+ * Files of every version but this one, and whether that is all of them. This version's files are
+ * jumped over, so they never use up the pages: "0" is the character right after "/".
+ */
+async function storedBefore(env: Env, deploy: string): Promise<{ old: R2Object[]; all: boolean }> {
+  const mine = `${ROOT}${deploy}/`;
+  const old: R2Object[] = [];
+  let from: { cursor?: string; startAfter?: string } = {};
   for (let i = 0; i < PAGES; i++) {
-    const page = await env.FILTERS.list({ prefix, cursor, include: ["customMetadata"] });
-    out.push(...page.objects);
-    if (!page.truncated) break;
-    cursor = page.cursor;
+    const page = await env.FILTERS.list({ prefix: ROOT, ...from, include: ["customMetadata"] });
+    old.push(...page.objects.filter((o) => !o.key.startsWith(mine)));
+    if (!page.truncated) return { old, all: true };
+    from = page.objects.at(-1)?.key.startsWith(mine) ? { startAfter: `${ROOT}${deploy}0` } : { cursor: page.cursor };
   }
-  return out;
+  return { old, all: false };
 }
 
 /** Called by the half-hourly run. Does nothing unless the site was deployed since the last run. */
@@ -75,7 +80,7 @@ export async function queuePrebuilds(env: Env): Promise<number> {
   const before = await getMeta(env, DEPLOY_KEY);
   if (before === deploy) return 0;
   // Every older version's files, not only the last one's: two deploys can land between two runs.
-  const old = (await storedUnder(env, ROOT)).filter((o) => !o.key.startsWith(`${ROOT}${deploy}/`));
+  const { old, all } = await storedBefore(env, deploy);
   const used = (o: R2Object) => (o.customMetadata?.used === "1" ? 0 : 1);
   old.sort((a, b) => used(a) - used(b) || a.uploaded.getTime() - b.uploaded.getTime());
   const paths = [...new Set(old.map((o) => o.customMetadata?.path ?? ""))].filter((p) => p.startsWith("/api/main-filter?")).slice(0, PREBUILD_MAX);
@@ -84,7 +89,7 @@ export async function queuePrebuilds(env: Env): Promise<number> {
   }
   for (let i = 0; i < old.length; i += 1000) await env.FILTERS.delete(old.slice(i, i + 1000).map((o) => o.key));
   // A very full set takes more than one run to remove: the mark is set once nothing old is left.
-  if (old.length < PAGES * 1000) await setMeta(env, DEPLOY_KEY, deploy);
+  if (all) await setMeta(env, DEPLOY_KEY, deploy);
   log("prebuild_queued", { files: paths.length, removed: old.length });
   return paths.length;
 }
