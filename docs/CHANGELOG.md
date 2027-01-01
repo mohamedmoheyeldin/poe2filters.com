@@ -26,6 +26,8 @@ PoE2 Filters is out of beta. This is Version 1.0, the first full official releas
 
 - [Website] The questions and answers are up to date again, in all six languages: how filters rank currency (their own fixed tiers, not trade prices), what they support in Path of Exile 2 1.0, and how Adaptive Filtering follows several characters by itself.
 - [Website] The editor's footer shows the current release name instead of Beta V1.
+- [Website] Every filter's own page can show up in search engines. Before, search engines saw "This filter isn't here any more" on those pages and left them out.
+- [Website] When a filter page can't load because of a connection problem or a busy moment, it says so and offers to try again, instead of saying the filter is gone.
 
 Note: Version 1.0 is PoE2 Filters' own version number. It isn't the same as Path of Exile 2's 1.0, which every filter already supports.
 

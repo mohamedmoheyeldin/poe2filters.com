@@ -13,6 +13,14 @@ describe("search and sharing", () => {
     expect(txt).toContain("Disallow: /api/");
   });
 
+  it("crawlers can load what a filter page draws itself from, and the answers stay out of results", async () => {
+    const w = await world();
+    // Without this rule every /f/ page drew "couldn't load" for Google, which filed it as missing.
+    expect(await (await request(w, "/robots.txt")).text()).toContain("\nAllow: /api/filters/flt_p2f\n");
+    expect((await request(w, "/api/health")).headers.get("x-robots-tag")).toBe("noindex");
+    expect((await request(w, "/guide")).headers.get("x-robots-tag")).toBeNull();
+  });
+
   it("robots.txt turns AI training away and keeps search and AI assistants welcome", async () => {
     const txt = await (await request(await world(), "/robots.txt")).text();
     const groups = txt.split("\n\n").filter((g) => g.includes("User-agent:"));

@@ -83,6 +83,8 @@ export async function handleFetch(req: Request, env: Env, deps: Deps): Promise<R
   if (longCache) out.headers.set("cache-control", longCache);
   const isPublic = OPEN.has(path) || OPEN_PREFIXES.some((p) => path.startsWith(p));
   if (betaOn(env) && !isPublic) out.headers.set("x-robots-tag", "noindex, nofollow");
+  // Crawlers may read some API answers to draw a page (robots.txt), but never list them as results.
+  if (path.startsWith("/api/")) out.headers.set("x-robots-tag", "noindex");
   return out;
 }
 
